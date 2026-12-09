@@ -71,20 +71,19 @@ If you'd rather skip hosting it yourself, there's a running instance here: **htt
 
 Your data is still private and local to your own device even using this shared instance — the app has no backend and no database. Every request it makes (aside from looking up show/episode data from TVmaze) stays in your browser's local storage, regardless of which server happens to be serving the static `index.html`/JS files. The same iOS storage-eviction caveat described above still applies either way, since that's about your browser's storage, not about who's hosting the page.
 
-## Customizing this with Claude
+## Customizing it
 
-This app was originally built with [Claude](https://claude.ai). To make changes (add a feature, change the design, fix something), the easiest path is to start a new conversation with Claude and give it context, since a fresh conversation won't know this app's history or the decisions baked into it.
+The tracker is `myshows/index.html`. Next to it are `logic.js` (its core logic as a testable module, kept in step with the page's own script) and the tests: `logic.test.js` for the logic and `app.test.js`, which runs the real page in jsdom (episode ordering, specials handling, watched progress, backup and restore, archiving).
 
-**Included in this repo for that purpose:**
-- `CLAUDE_CONTEXT.md` — a technical primer describing the app's data model, architecture, and a few non-obvious gotchas (documented so they don't get silently reintroduced by a future change)
-- `logic.js` / `logic.test.js` / `app.test.js` — the core logic pulled out into a testable module, plus the test suite used to verify behavior (episode ordering, specials handling, watched-progress tracking, etc.)
+To change it, edit `myshows/index.html` (and `logic.js` if you change the logic), then run the tests with Node.js:
 
-**To customize:**
-1. Open a new conversation with Claude.
-2. Paste in the contents of `CLAUDE_CONTEXT.md`, or just say "here's the context for an app I'm working on" and attach it.
-3. Paste in `index.html` (or attach it) and describe the change you want.
-4. Ask Claude to test its changes — the existing test files are there so a change can be checked against the behavior that's already been verified, rather than guessing.
-5. Once you have an updated `index.html`, upload it to the GitHub repo (Add file → Upload files, replacing the old one) to deploy the change.
+```sh
+npm install jsdom
+node myshows/logic.test.js
+node myshows/app.test.js
+```
+
+Then upload the new `index.html` to your own hosted copy.
 
 ## Limitations
 
