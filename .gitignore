@@ -6,3 +6,7 @@ CLAUDE.local.md
 CLAUDE_CONTEXT.md
 AGENTS.md
 .claude/
+
+# Cloudflare and npm working folders
+.wrangler/
+node_modules/

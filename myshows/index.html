@@ -426,29 +426,12 @@
   .notice p { margin: 0; flex: 1; }
   .notice .icon-btn { font-size: 16px; color: var(--text-secondary); padding: 0 8px; }
 </style>
-<!-- Default Statcounter code for My Shows (myshows.fyi, project 13340854,
-     the same one v1 used)
-     Placed in the document head, above the app's own inline script tag,
-     rather than near the closing body tag where analytics snippets usually
-     go: app.test.js extracts the app's logic with a greedy regex from the
-     first bare script tag to the LAST closing script tag in the file, so
-     any script tag below the main script breaks every test.
-     Keep any future script tags above the app's inline script too. -->
-<script type="text/javascript">
-var sc_project=13340854;
-var sc_invisible=1;
-var sc_security="474bb4c6";
-</script>
-<script type="text/javascript"
-src="https://www.statcounter.com/counter/counter.js"
-async></script>
-<noscript><div class="statcounter"><a title="Web Analytics
-Made Easy - Statcounter" href="https://statcounter.com/"
-target="_blank"><img class="statcounter"
-src="https://c.statcounter.com/13340854/0/474bb4c6/1/"
-alt="Web Analytics Made Easy - Statcounter"
-referrerPolicy="no-referrer-when-downgrade"></a></div></noscript>
-<!-- End of Statcounter Code -->
+<!-- Visit counting: GoatCounter (myshowsfyi.goatcounter.com). count.js is
+     served from this site (js/goatcounter/, see PINNED.md there); only the
+     count goes to GoatCounter. No cookies. Kept in the head: no script tag
+     may follow the app's main inline script (the tests extract it with a
+     greedy regex). -->
+<script data-goatcounter="https://myshowsfyi.goatcounter.com/count" async src="/js/goatcounter/count.js"></script>
 </head>
 <body>
 <div id="app"></div>

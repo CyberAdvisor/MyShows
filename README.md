@@ -83,7 +83,7 @@ Only **classic** tokens are supported. If your token expires or is revoked, the 
 - **Network requests the app makes:**
   - `api.tvmaze.com` — show and episode data (no account, no key)
   - `api.github.com` and `gist.githubusercontent.com` — reading and writing your gist, only with sync on
-  - **Statcounter**, a third-party web analytics service, installed to help debug access issues (e.g. confirming the site is reachable, spotting broken deploys) rather than to profile visitors. The visible badge is set to invisible (`sc_invisible=1`) but the tracking script still runs. It never sees your list or your token. If you self-host, you can remove the Statcounter block from the `<head>` of `myshows/index.html` and `index.html`.
+  - `myshowsfyi.goatcounter.com` — visit counts with [GoatCounter](https://www.goatcounter.com), to see which pages are used and spot outages. For each visit it records the page, the page you came from, your browser, screen size and country; it sets no cookies and never sees your list or your token. Its `count.js` is served from myshows.fyi itself (`js/goatcounter/`, pinned). If you self-host, remove the GoatCounter `<script>` tag from the `<head>` of `myshows/index.html` and `index.html`.
 - **The code being public does not expose your data.** The repository holds only the app.
 
 ## Backup and restore
@@ -103,6 +103,7 @@ A single self-contained `myshows/index.html` file — plain HTML, CSS, and JavaS
 | `index.html` | The landing page at myshows.fyi |
 | `guide/`, `changelog/` | The guide and changelog (the app links to them as `../guide/` and `../changelog/`) |
 | `myshows/logic.test.js`, `myshows/app.test.js` | The tests |
+| `worker.js`, `wrangler.jsonc`, `.assetsignore`, `csp-hashes.json`, `package.json`, `scripts/` | How myshows.fyi is published on Cloudflare: the Worker adds security headers, `.assetsignore` lists the only files published, and `scripts/check-site.mjs` checks a running copy in Chromium and WebKit. Not needed to host your own copy. |
 
 ## Hosting your own copy
 

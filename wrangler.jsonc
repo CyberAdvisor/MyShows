@@ -1,0 +1,26 @@
+// Cloudflare settings for publishing myshows.fyi (Workers static assets).
+// The published files are the site pages only: .assetsignore lists them,
+// so the README, tests and everything else in the repo stay out.
+// npm run deploy:draft uploads a version to the draft address only
+// (draft-myshows-fyi.<account subdomain>.workers.dev); npm run deploy:live
+// makes it the version the Worker serves. workers_dev is off, so no other
+// workers.dev address is public.
+// No routes yet: myshows.fyi's DNS is not on Cloudflare. At launch, add
+//   "routes": [
+//     { "pattern": "myshows.fyi", "custom_domain": true },
+//     { "pattern": "www.myshows.fyi", "custom_domain": true }
+//   ]
+// worker.js runs first on every request to add the security headers and
+// send www.myshows.fyi to myshows.fyi.
+{
+  "name": "myshows-fyi",
+  "compatibility_date": "2026-12-01",
+  "main": "worker.js",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "workers_dev": false,
+  "preview_urls": true
+}

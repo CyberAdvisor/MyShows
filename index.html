@@ -199,26 +199,12 @@
   footer .links { margin-bottom: 8px; }
   footer .links a { margin-right: 16px; }
 </style>
-<!-- Default Statcounter code for My Shows (landing page).
-     Counted under the v1 project (13340854), invisible mode, same as the
-     v1 app at /myshows/. The v2 app uses its own project. Kept in the
-     head, matching the apps' rule that script tags go above any inline
-     app script (see myshows/CLAUDE_CONTEXT.md, "Statcounter beacon"). -->
-<script type="text/javascript">
-var sc_project=13340854;
-var sc_invisible=1;
-var sc_security="474bb4c6";
-</script>
-<script type="text/javascript"
-src="https://www.statcounter.com/counter/counter.js"
-async></script>
-<noscript><div class="statcounter"><a title="Web Analytics"
-href="https://statcounter.com/" target="_blank"><img
-class="statcounter"
-src="https://c.statcounter.com/13340854/0/474bb4c6/1/"
-alt="Web Analytics"
-referrerPolicy="no-referrer-when-downgrade"></a></div></noscript>
-<!-- End of Statcounter Code -->
+<!-- Visit counting: GoatCounter (myshowsfyi.goatcounter.com). count.js is
+     served from this site (js/goatcounter/, see PINNED.md there); only the
+     count goes to GoatCounter. No cookies. Kept in the head: no script tag
+     may follow the app's main inline script (the tests extract it with a
+     greedy regex). -->
+<script data-goatcounter="https://myshowsfyi.goatcounter.com/count" async src="/js/goatcounter/count.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -276,7 +262,7 @@ referrerPolicy="no-referrer-when-downgrade"></a></div></noscript>
   <p><a href="/guide/">See the full how-to-use guide →</a> (adding a show, Watching / Waiting / Done, suspending vs. deleting a series, moving from v1 or V2, and setting up sync.)</p>
 
   <h2>Your data stays yours</h2>
-  <p>There's no My Shows server or database storing your watch list. Your list is saved in your browser on your device. If you turn on sync, it's also kept in a secret gist in your own GitHub account. Secret gists aren't listed publicly or searchable, but anyone who has a gist's exact link can open it, so don't share that link. Your token is stored only on the device where you entered it. For your list, the app talks only to TVmaze for show and episode information and, with sync on, to GitHub — your list is never sent to me. This page and the app also load Statcounter, a web analytics service, to count visits and spot outages; it never sees your list.</p>
+  <p>There's no My Shows server or database storing your watch list. Your list is saved in your browser on your device. If you turn on sync, it's also kept in a secret gist in your own GitHub account. Secret gists aren't listed publicly or searchable, but anyone who has a gist's exact link can open it, so don't share that link. Your token is stored only on the device where you entered it. For your list, the app talks only to TVmaze for show and episode information and, with sync on, to GitHub — your list is never sent to me. This page and the app count visits with GoatCounter, which records the page, the page you came from, your browser, screen size and country, sets no cookies and never sees your list.</p>
 
   <h2>Used My Shows before?</h2>
   <p>My Shows 3 brings the earlier versions together at one address, and your list comes with you.</p>

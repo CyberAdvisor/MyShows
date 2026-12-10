@@ -1,0 +1,16 @@
+# What Cloudflare publishes (gitignore rules, read by Wrangler): nothing,
+# except the site pages re-included below. Keep it an allow-list so repo
+# files (README, tests, notes, Worker code) are never published.
+/*
+!/index.html
+!/myshows/
+/myshows/*
+!/myshows/index.html
+!/guide/
+!/changelog/
+!/images/
+!/js/
+/js/*
+!/js/goatcounter/
+/js/goatcounter/*
+!/js/goatcounter/count.js
