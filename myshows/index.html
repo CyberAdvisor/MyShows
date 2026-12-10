@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>My Shows</title>
+<meta name="description" content="A free TV episode tracker that shows the next episode to watch for every show. Your list stays on your device, and can sync through your own GitHub Gist." />
 <style>
   :root {
     --bg: #ffffff;
@@ -15,6 +16,9 @@
     --accent: #0a66c2;
     --accent-bg: #e8f1fb;
     --danger: #c02020;
+    --ok: #1d7a3a;
+    --warn: #b26a00;
+    --on-accent: #ffffff;  /* text on accent-coloured buttons */
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -27,6 +31,9 @@
       --accent: #6db2ff;
       --accent-bg: #16283b;
       --danger: #ff6b6b;
+      --ok: #5fd07f;
+      --warn: #f0b04a;
+      --on-accent: #0b1a2b; /* dark text: white on light blue is hard to read */
     }
   }
   * { box-sizing: border-box; }
@@ -40,7 +47,7 @@
   #app {
     max-width: 480px;
     margin: 0 auto;
-    padding: env(safe-area-inset-top, 16px) 16px calc(env(safe-area-inset-bottom, 16px) + 16px);
+    padding: env(safe-area-inset-top, 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 96px);
     min-height: 100vh;
   }
   h1 {
@@ -52,7 +59,6 @@
     font-size: 13px;
     color: var(--text-secondary);
     margin: 20px 0 6px;
-    text-transform: none;
   }
   .card-list {
     background: var(--surface);
@@ -102,21 +108,24 @@
     color: var(--text);
   }
   button:active { background: var(--accent-bg); }
+  button:disabled { opacity: 0.6; }
   button.primary {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     border-color: var(--accent);
     width: 100%;
     padding: 12px;
     font-size: 15px;
   }
+  button.wide { width: 100%; margin-bottom: 10px; }
+  button.danger { color: var(--danger); }
   button.text {
     border: none;
     background: none;
     color: var(--accent);
     padding: 4px 6px;
   }
-  input[type="text"], input[type="number"] {
+  input[type="text"], input[type="number"], input[type="password"], input[type="search"] {
     font-family: inherit;
     font-size: 16px;
     padding: 10px 12px;
@@ -126,10 +135,19 @@
     color: var(--text);
     width: 100%;
   }
+  /* LIST-15: V1's "About My Shows & how to use" link under the list. */
+  .about-link {
+    display: block;
+    text-align: center;
+    margin: 36px 0 12px;
+    color: var(--text-muted);
+    font-size: 15px;
+    text-decoration: underline;
+  }
   .empty {
     text-align: center;
     color: var(--text-secondary);
-    padding: 60px 20px;
+    padding: 48px 20px;
     font-size: 15px;
     line-height: 1.6;
   }
@@ -155,7 +173,7 @@
   .field { margin-bottom: 16px; }
   .field-row { display: flex; gap: 10px; }
   .field-row .field { flex: 1; }
-  .hint { font-size: 12px; color: var(--text-muted); margin: 6px 0 0; }
+  .hint { font-size: 12px; color: var(--text-muted); margin: 6px 0 0; line-height: 1.5; }
   .search-result {
     display: flex;
     align-items: center;
@@ -178,6 +196,7 @@
     border-color: var(--accent);
     background: var(--accent-bg);
   }
+  .search-result.in-library { cursor: default; opacity: 0.75; }
   .search-result-name { font-size: 14px; font-weight: 500; margin: 0; }
   .search-result-meta { font-size: 12px; color: var(--text-secondary); margin: 2px 0 0; }
   .detail-table {
@@ -203,42 +222,306 @@
     display: block;
     background: var(--surface);
   }
-  .error-text { color: var(--danger); font-size: 13px; margin: 6px 0 0; }
+  .error-text { color: var(--danger); font-size: 13px; margin: 6px 0 0; line-height: 1.5; }
   .loading { text-align: center; color: var(--text-secondary); padding: 40px; font-size: 14px; }
   .remove-link { color: var(--danger); font-size: 13px; }
   .text-link { color: var(--accent); font-size: 13px; }
+
+  /* --- V2: header with wordmark and sync indicator (NAV-7, SYN-5) --- */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+  }
+  .wordmark {
+    border: none;
+    background: none;
+    padding: 4px 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .version-link {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-decoration: none;
+    margin: -2px 0 0;
+  }
+  .sync-ind {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 999px;
+    font-size: 12px;
+    padding: 4px 10px;
+    color: var(--text-secondary);
+  }
+  .sync-ind.synced { color: var(--ok); }
+  .sync-ind.offline { color: var(--warn); }
+  .sync-ind.error { color: var(--danger); border-color: var(--danger); }
+  .screen-title { display: flex; align-items: center; gap: 4px; margin: 8px 0 12px; }
+  .screen-title h1 { margin: 0; }
+  .screen-title .icon-btn { padding-left: 0; }
+
+  /* --- V2: selection boxes (LIST-1, LIST-4) --- */
+  .segments {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 12px 0 4px;
+  }
+  .segments button {
+    flex: 1;
+    border: none;
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--surface);
+    padding: 10px 4px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .segments button:last-child { border-right: none; }
+  .segments button.active {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+  .segments .count { font-variant-numeric: tabular-nums; margin-left: 4px; }
+  .group-tag {
+    display: inline-block;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--accent-bg);
+    color: var(--accent);
+    margin-left: 6px;
+  }
+  .search-box { margin-top: 10px; }
+
+  /* --- V2: settings list --- */
+  .settings-row {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: none;
+    border-radius: 0;
+    background: none;
+    font-size: inherit;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .settings-row:last-child { border-bottom: none; }
+  .settings-row .row-sub { font-family: inherit; }
+  .status-line { font-size: 14px; margin: 0 0 6px; }
+  .choice {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  .choice input { margin-top: 3px; }
+
+  /* --- V2: bottom tool bar (NAV-1) --- */
+  #toolbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    z-index: 10;
+  }
+  #toolbar .bar { max-width: 480px; margin: 0 auto; display: flex; }
+  #toolbar button {
+    flex: 1;
+    border: none;
+    border-radius: 0;
+    background: none;
+    padding: 12px 4px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  #toolbar button.active { color: var(--accent); font-weight: 600; }
+  #toolbar.hidden { display: none; }
+  /* OD-11: hide while the on-screen keyboard is up. Touch screens only, so a
+     Mac or an iPad with a hardware keyboard keeps its tool bar. */
+  @media (pointer: coarse) {
+    body.typing #toolbar { display: none; }
+  }
+
+  /* --- V2: confirmation toast (ADD-5) --- */
+  #toast {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 64px);
+    max-width: 448px;
+    margin: 0 auto;
+    background: var(--text);
+    color: var(--bg);
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+    z-index: 20;
+    display: none;
+  }
+  #toast.show { display: block; }
+
+  /* --- ADD-5: the newly added show's row is highlighted --- */
+  .row.just-added { background: var(--accent-bg); box-shadow: inset 4px 0 0 var(--accent); }
+
+  /* --- ADD-8: "Where are you up to?" --- */
+  .progress-choice { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 15px; }
+  .progress-choice input { margin-top: 3px; }
+  .partway-fields { margin: 4px 0 0 26px; }
+
+  /* --- DET-6: Previous / Next episode --- */
+  .step-row { display: flex; gap: 10px; margin-top: 14px; }
+  .step-row button { flex: 1; }
+
+  /* --- §4.8: show load failures (LOAD-4, LOAD-7, LOAD-8) --- */
+  .load-banner {
+    border: 1px solid var(--danger);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 12px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--danger);
+  }
+  .load-banner p { margin: 0 0 4px; }
+  .load-banner button { margin-top: 6px; color: var(--danger); border-color: var(--danger); }
+  .failed-sub { color: var(--danger); font-family: inherit; }
+  .failed-row .row-right { font-size: 20px; color: var(--text-muted); }
+  .loading-line { font-size: 13px; color: var(--text-muted); margin: 10px 0 0; }
+
+  /* --- MSG-1: dismissible messages above the list --- */
+  .notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 10px 4px 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .notice p { margin: 0; flex: 1; }
+  .notice .icon-btn { font-size: 16px; color: var(--text-secondary); padding: 0 8px; }
 </style>
-<!-- Default Statcounter code for My Shows Tracker
-https://myshows.com
+<!-- Default Statcounter code for My Shows (myshows.fyi, project 13340854,
+     the same one v1 used)
      Placed in the document head, above the app's own inline script tag,
      rather than near the closing body tag where analytics snippets usually
-     go - see CLAUDE_CONTEXT.md ("Statcounter beacon") for why the ordering
-     matters here. Keep any future script tags above the app's inline
-     script too, not below it. -->
+     go: app.test.js extracts the app's logic with a greedy regex from the
+     first bare script tag to the LAST closing script tag in the file, so
+     any script tag below the main script breaks every test.
+     Keep any future script tags above the app's inline script too. -->
 <script type="text/javascript">
-var sc_project=13340854; 
-var sc_invisible=1; 
-var sc_security="474bb4c6"; 
+var sc_project=13340854;
+var sc_invisible=1;
+var sc_security="474bb4c6";
 </script>
 <script type="text/javascript"
 src="https://www.statcounter.com/counter/counter.js"
 async></script>
-<noscript><div class="statcounter"><a title="Web Analytics"
-href="https://statcounter.com/" target="_blank"><img
-class="statcounter"
+<noscript><div class="statcounter"><a title="Web Analytics
+Made Easy - Statcounter" href="https://statcounter.com/"
+target="_blank"><img class="statcounter"
 src="https://c.statcounter.com/13340854/0/474bb4c6/1/"
-alt="Web Analytics"
+alt="Web Analytics Made Easy - Statcounter"
 referrerPolicy="no-referrer-when-downgrade"></a></div></noscript>
 <!-- End of Statcounter Code -->
 </head>
 <body>
 <div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="toolbar" class="hidden"></div>
 
 <script>
+// =====================================================================
+// My Shows 3 - single-file app, built from My Shows V2 (2.9.0). Requirement
+// IDs below are V2's (see the MyShows-v2 repo); "V3:" marks what 3.0 changed. Sections follow ARC-3:
+//   1. Constants and storage keys
+//   2. Pure logic (no DOM, no fetch) - also loaded by logic.test.js
+//   3. Storage
+//   4. TVmaze client
+//   5. Gist client
+//   6. Sync controller
+//   7. Rendering
+//   8. Event wiring and init()
+// =====================================================================
+
 // ---------------------------------------------------------------------
-// Core logic (pure functions, mirrors logic.js / logic.test.js)
+// 1. Constants and storage keys
 // ---------------------------------------------------------------------
 
+// V3 keeps V2's key names: V2 ran on another site (v2.myshows.fyi), so
+// nothing on myshows.fyi has used them before.
+var LIBRARY_KEY = 'my-shows-library-v2';     // DATA-1: local working copy
+var SYNC_KEY = 'my-shows-sync-v2';           // DATA-5: token, gist id, sync times
+var SHOW_DATA_PREFIX = 'my-shows-show-v2:';  // DATA-10: saved TVmaze data, one key per show id
+var V1_LIBRARY_KEY = 'my-shows-library-v1';  // V3: My Shows 1's list on this device; read once, never changed
+var V1_IMPORTED_KEY = 'my-shows-v1-imported'; // V3: set when the one-time v1 import has run
+var GIST_FILENAME = 'myshows.json';          // GST-1
+var GIST_DESCRIPTION = 'My Shows V2';        // GST-17 (kept: the gist format is V2's)
+var APP_ID = 'myshows';                      // GST-1 "app" marker
+var SCHEMA_VERSION = 1;                      // GST-1
+var SYNC_DEBOUNCE_MS = 2000;                 // GST-4
+var TVMAZE_API = 'https://api.tvmaze.com';
+var GITHUB_API = 'https://api.github.com';
+var TOKEN_HELP_URL = 'https://github.com/CyberAdvisor/MyShows-v2#creating-your-github-token';
+var APP_VERSION = '3.0.0';                   // VER-1: must match the newest changelog entry
+var CONFIRM_MS = 5000;                       // ADD-5: how long the add confirmation shows
+var TVMAZE_MAX_REQUESTS = 20;                // LOAD-2: once TVmaze has refused a request (429), pace to about 20 requests...
+var TVMAZE_WINDOW_MS = 10000;                // ...per 10 seconds, TVmaze's limit from one IP address
+var TVMAZE_RETRY_MS = 10000;                 // LOAD-2: wait after a 429 with no Retry-After header
+var TVMAZE_429_RETRIES = 2;                  // LOAD-2: automatic retries before a 429 counts as failed
+var TVMAZE_TIMEOUT_MS = 20000;               // LOAD-16: a request unanswered this long is abandoned
+var STALE_AFTER_MS = 12 * 60 * 60 * 1000;    // LOAD-14: refetch data older than this on return
+
+// === PURE LOGIC START ===
+// ---------------------------------------------------------------------
+// 2. Pure logic. No DOM and no network: logic.test.js extracts the text
+//    between the PURE LOGIC START/END markers and runs it on its own.
+// ---------------------------------------------------------------------
+
+// V3 fix 4: escapes text for HTML, quotes included, so typed or stored
+// text can't break out of a value="..." attribute.
+var HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+function escapeHtml(str) {
+  return (str == null ? '' : String(str)).replace(/[&<>"']/g, function (c) { return HTML_ESCAPES[c]; });
+}
+
+// Zero-pads a season/episode number to two digits.
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+// DATE-1: a Date as YYYY-MM-DD in the device's local time zone. TVmaze air
+// dates are local dates, so "today" must be too (UTC is a day ahead every
+// evening in the Americas).
+function localDateString(date) {
+  return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+}
+
+// Sorts TVmaze episodes (specials included) into broadcast order by airdate.
+// Entries with no season at all are dropped. Unchanged from V1.
 function sortedEpisodes(rawEpisodes) {
   return rawEpisodes
     .filter(function (e) { return e.season != null; })
@@ -254,30 +537,111 @@ function sortedEpisodes(rawEpisodes) {
     });
 }
 
+// True for TVmaze specials, which have no episode number.
 function isSpecial(episode) {
   return episode.number == null;
 }
 
+// "S04E03", or "S02 Special" for specials.
 function formatEpisodeCode(episode) {
   var s = pad(episode.season);
   if (isSpecial(episode)) return 'S' + s + ' Special';
   return 'S' + s + 'E' + pad(episode.number);
 }
 
+// Index of the last watched episode in a sorted list, or -1.
+// Progress is tracked by TVmaze episode id, never season/number, because
+// several specials can share a season with no number (see CLAUDE.md DATA-2).
 function findWatchedIndex(episodes, watchedEpisodeId) {
   if (watchedEpisodeId == null) return -1;
   return episodes.findIndex(function (e) { return e.id === watchedEpisodeId; });
 }
 
-// Resolves a user-entered season/number (only ever used for regular episodes,
-// since specials aren't nameable this way) to the episode's unique id.
+// LOAD-12: true when the stored last-watched episode is no longer in
+// TVmaze's list (TVmaze deleted or re-created it). Never started (null)
+// is not lost.
+function progressLost(episodes, watchedEpisodeId) {
+  return watchedEpisodeId != null && findWatchedIndex(episodes, watchedEpisodeId) === -1;
+}
+
+// LOAD-13: keeps item.watchedCode ("S02E05") in step with its
+// watchedEpisodeId, for display if the episode later vanishes (LOAD-12).
+// Leaves it alone when the episode can't be found. Returns true when changed.
+function rememberWatchedCode(item, episodes) {
+  if (item.watchedEpisodeId == null) {
+    if (item.watchedCode === undefined) return false;
+    delete item.watchedCode;
+    return true;
+  }
+  var idx = findWatchedIndex(episodes, item.watchedEpisodeId);
+  if (idx === -1) return false;
+  var code = formatEpisodeCode(episodes[idx]);
+  if (item.watchedCode === code) return false;
+  item.watchedCode = code;
+  return true;
+}
+
+// LOAD-14: true when data loaded at `loadedAt` (ms) is older than `maxAgeMs`.
+function isStale(loadedAt, now, maxAgeMs) {
+  return !loadedAt || now - loadedAt > maxAgeMs;
+}
+
+// LOAD-17/DATA-10: the trimmed copy of a show's TVmaze data saved on the
+// device. `episodes` must already be in broadcast order (sortedEpisodes).
+// Every episode keeps only what the list and status need; the image and
+// synopsis are kept for the next episode to watch (`nextEpisodeId`) only.
+function trimShowData(show, episodes, nextEpisodeId, loadedAt) {
+  return {
+    show: { id: show.id, name: show.name, status: show.status },
+    episodes: episodes.map(function (e) {
+      var kept = { id: e.id, name: e.name, season: e.season, number: e.number, airdate: e.airdate, runtime: e.runtime };
+      // Copied only when known: a missing synopsis (undefined, DET-7) must
+      // not become "TVmaze has none" (null).
+      if (e.id === nextEpisodeId) {
+        if (e.image !== undefined) kept.image = e.image && e.image.medium ? { medium: e.image.medium } : null;
+        if (e.summary !== undefined) kept.summary = e.summary;
+      }
+      return kept;
+    }),
+    loadedAt: loadedAt
+  };
+}
+
+// DATA-10: true when `data` is a usable saved copy of show `showId`.
+// Anything else (damaged, old shape, wrong show) is ignored.
+function isValidShowData(data, showId) {
+  if (!isPlainObject(data) || !isPlainObject(data.show) || data.show.id !== showId) return false;
+  if (typeof data.show.name !== 'string' || typeof data.loadedAt !== 'number') return false;
+  if (!Array.isArray(data.episodes)) return false;
+  return data.episodes.every(function (e) {
+    return isPlainObject(e) && typeof e.id === 'number' && typeof e.season === 'number';
+  });
+}
+
+// ADD-10: a failed Add Show search in plain words, with the technical
+// detail in brackets. `err.status` is set for HTTP errors.
+function searchErrorText(err) {
+  var detail = err && err.message ? err.message : String(err);
+  var status = err && err.status;
+  var plain = !status ? 'Couldn\u2019t reach TVmaze. Check your connection and try again.'
+    : status === 429 ? 'TVmaze is busy. Wait a moment and try again.'
+    : 'TVmaze returned an error. Try again.';
+  return plain + ' (' + detail + ')';
+}
+
+// Resolves a typed season/episode (regular episodes only) to its episode id.
 function findEpisodeIdBySeasonNumber(episodes, season, number) {
   var match = episodes.find(function (e) { return e.season === season && e.number === number; });
   return match ? match.id : null;
 }
 
+// Computes the V1 status of a show: group is available | upcoming | pending |
+// completed, plus the next episode to watch. For available it also gives
+// what the Watching order needs (LIST-14): ended (the series has ended) and
+// latestAiredDate (air date of the show's newest aired episode). For
+// upcoming it gives days until the next episode airs.
 function computeShowStatus(show, episodes, watchedEpisodeId, today) {
-  today = today || new Date().toISOString().slice(0, 10);
+  today = today || localDateString(new Date());
   var watchedIdx = findWatchedIndex(episodes, watchedEpisodeId);
   var nextIdx = watchedIdx + 1;
 
@@ -287,10 +651,12 @@ function computeShowStatus(show, episodes, watchedEpisodeId, today) {
   }
 
   var nextEpisode = episodes[nextIdx];
-
   if (!nextEpisode.airdate) return { group: 'pending', nextEpisode: nextEpisode };
-
-  if (nextEpisode.airdate <= today) return { group: 'available', nextEpisode: nextEpisode };
+  if (nextEpisode.airdate <= today) {
+    var latestAiredDate = nextEpisode.airdate;
+    episodes.forEach(function (e) { if (e.airdate && e.airdate <= today && e.airdate > latestAiredDate) latestAiredDate = e.airdate; });
+    return { group: 'available', nextEpisode: nextEpisode, ended: show.status === 'Ended', latestAiredDate: latestAiredDate };
+  }
 
   var daysUntil = Math.round(
     (new Date(nextEpisode.airdate + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000
@@ -298,52 +664,43 @@ function computeShowStatus(show, episodes, watchedEpisodeId, today) {
   return { group: 'upcoming', nextEpisode: nextEpisode, daysUntil: daysUntil };
 }
 
-function sortWithinGroup(entries, group) {
-  if (group === 'upcoming') {
-    return entries.slice().sort(function (a, b) {
-      return a.status.nextEpisode.airdate.localeCompare(b.status.nextEpisode.airdate);
-    });
-  }
-  if (group === 'pending' || group === 'completed') {
-    return entries.slice().sort(function (a, b) {
-      return a.show.name.localeCompare(b.show.name);
-    });
-  }
-  if (group === 'available') {
-    return entries.slice().sort(function (a, b) {
-      return (a.availableOrder || 0) - (b.availableOrder || 0);
-    });
-  }
-  return entries;
+// "Caught up" (ADD-8): id of the last episode, specials included, that has
+// aired by `today` in a sorted list, or null when nothing has aired yet.
+function lastAiredEpisodeId(episodes, today) {
+  today = today || localDateString(new Date());
+  var id = null;
+  episodes.forEach(function (e) {
+    if (e.airdate && e.airdate <= today) id = e.id;
+  });
+  return id;
 }
 
-function groupShows(showsWithStatus) {
-  var groups = { available: [], upcoming: [], pending: [], completed: [] };
-  for (var i = 0; i < showsWithStatus.length; i++) {
-    groups[showsWithStatus[i].status.group].push(showsWithStatus[i]);
+// DET-6: the watchedEpisodeId after moving one episode back (-1) or
+// forward (+1). Returns undefined when the move isn't possible (nothing
+// watched to go back from, or no further episode to skip to). Moving back
+// from the first episode returns null (nothing watched).
+function stepWatchedEpisode(episodes, watchedEpisodeId, direction) {
+  var idx = findWatchedIndex(episodes, watchedEpisodeId);
+  if (direction < 0) {
+    if (idx < 0) return undefined;
+    return idx === 0 ? null : episodes[idx - 1].id;
   }
-  groups.available = sortWithinGroup(groups.available, 'available');
-  groups.upcoming = sortWithinGroup(groups.upcoming, 'upcoming');
-  groups.pending = sortWithinGroup(groups.pending, 'pending');
-  groups.completed = sortWithinGroup(groups.completed, 'completed');
-  return groups;
+  return idx + 1 < episodes.length ? episodes[idx + 1].id : undefined;
 }
 
-// Given all library items, the value to assign an item being placed at the
-// TOP of the available group (above everything currently there), or the
-// BOTTOM (below everything currently there).
+// Value that places an item at the TOP of Watching (lower = higher up).
 function nextTopAvailableOrder(items) {
   var values = items.map(function (i) { return i.availableOrder || 0; }).concat([0]);
   return Math.min.apply(null, values) - 1;
 }
+
+// Value that places an item at the BOTTOM of Watching.
 function nextBottomAvailableOrder(items) {
   var values = items.map(function (i) { return i.availableOrder || 0; }).concat([0]);
   return Math.max.apply(null, values) + 1;
 }
 
-// Given a show's full sorted episode list and the "next episode to watch"
-// (as returned by computeShowStatus), returns how many episodes remain in
-// that episode's season, counting the next episode itself as one of them.
+// Episodes remaining in the next episode's season, counting that episode.
 function episodesLeftInSeason(episodes, nextEpisode) {
   if (!nextEpisode) return 0;
   var seasonEpisodes = episodes.filter(function (e) { return e.season === nextEpisode.season; });
@@ -352,10 +709,7 @@ function episodesLeftInSeason(episodes, nextEpisode) {
   return seasonEpisodes.length - idx;
 }
 
-// Given a show's full sorted episode list and the "next episode to watch",
-// returns { remaining, total }: how many seasons come after the current one,
-// out of how many seasons the show has in total (distinct season numbers
-// present in the episode data).
+// { remaining, total }: seasons after the current one, out of all seasons.
 function seasonsRemaining(episodes, nextEpisode) {
   var seasonNumbers = [];
   episodes.forEach(function (e) {
@@ -366,19 +720,15 @@ function seasonsRemaining(episodes, nextEpisode) {
   return { remaining: remaining, total: seasonNumbers.length };
 }
 
-// A show can be manually "ended" (archived) independent of its actual watch
-// progress or the show's real TVmaze air status - e.g. the user just wants
-// to stop tracking it without deleting their history. When archived, the
-// show always displays in the completed group with no actionable "next
-// episode", regardless of what computeShowStatus would otherwise say.
+// Suspending ("archiving") is a user override layered on top of the real
+// status, so resuming is a simple flag flip. Archived shows report
+// group 'completed' with archived: true, exactly as in V1.
 function withArchiveOverride(status, archived) {
   if (!archived) return status;
   return { group: 'completed', nextEpisode: null, archived: true };
 }
 
-// Captures a snapshot of a show's progress at the moment it's archived,
-// since once archived the show no longer tracks a live "next episode" to
-// derive this from later.
+// Frozen record of where a show stood at the moment it was suspended.
 function buildArchiveSnapshot(episodes, watchedEpisodeId, nextEpisode) {
   var watchedIdx = findWatchedIndex(episodes, watchedEpisodeId);
   var lastWatchedEpisode = watchedIdx === -1 ? null : episodes[watchedIdx];
@@ -389,6 +739,7 @@ function buildArchiveSnapshot(episodes, watchedEpisodeId, nextEpisode) {
   };
 }
 
+// "Today", "Tomorrow", "Fri, 3 days" or "Aug 20" for an upcoming air date.
 function formatCountdown(daysUntil, airdate) {
   if (daysUntil === 0) return 'Today';
   if (daysUntil === 1) return 'Tomorrow';
@@ -399,6 +750,873 @@ function formatCountdown(daysUntil, airdate) {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
+// --- V2 segments (LIST-6) -------------------------------------------
+
+var SEGMENT_LABELS = { watching: 'Watching', waiting: 'Waiting', done: 'Done' };
+
+// Maps a status (after the archive override) to watching | waiting |
+// suspended | done. "suspended" is shown inside the Waiting segment.
+function segmentForStatus(status) {
+  if (status.archived) return 'suspended';
+  if (status.group === 'available') return 'watching';
+  if (status.group === 'completed') return 'done';
+  return 'waiting'; // upcoming and pending
+}
+
+// The selection box a status belongs to: suspended shows sit under Waiting.
+function displaySegment(status) {
+  var seg = segmentForStatus(status);
+  return seg === 'suspended' ? 'waiting' : seg;
+}
+
+// Short label for a show's group, used by search tags (SRCH-4) and the
+// Add screen's "already in your list" marker (ADD-6).
+function groupTagLabel(status) {
+  var seg = segmentForStatus(status);
+  return seg === 'suspended' ? 'Suspended' : SEGMENT_LABELS[seg];
+}
+
+function compareByName(a, b) { return a.show.name.localeCompare(b.show.name); }
+
+// V1 sink order (availableOrder: added = top, marked watched = bottom).
+function compareAvailableOrder(a, b) { return (a.availableOrder || 0) - (b.availableOrder || 0); }
+
+// Splits entries ({ item, show, status, availableOrder }) into the lists
+// the main display needs, each sorted. Watching is two sections (LIST-14):
+//   running   - TVmaze status not Ended: newest released episode first
+//   binging   - TVmaze status Ended: V1 sink order
+// Waiting is two sections (LIST-11):
+//   waiting   - soonest air date first, then "no date yet" shows A-Z (OD-12)
+//   suspended - A-Z
+// and done is A-Z.
+function buildSegments(entries) {
+  var out = { running: [], binging: [], waiting: [], suspended: [], done: [] };
+  var upcoming = [], pending = [];
+  entries.forEach(function (e) {
+    var seg = segmentForStatus(e.status);
+    if (seg === 'watching') {
+      out[e.status.ended ? 'binging' : 'running'].push(e);
+    } else if (seg === 'waiting') {
+      (e.status.group === 'upcoming' ? upcoming : pending).push(e);
+    } else {
+      out[seg].push(e);
+    }
+  });
+  out.running.sort(function (a, b) {
+    return (b.status.latestAiredDate || '').localeCompare(a.status.latestAiredDate || '') || compareAvailableOrder(a, b);
+  });
+  out.binging.sort(compareAvailableOrder);
+  upcoming.sort(function (a, b) {
+    return a.status.nextEpisode.airdate.localeCompare(b.status.nextEpisode.airdate) || compareByName(a, b);
+  });
+  pending.sort(compareByName);
+  out.waiting = upcoming.concat(pending);
+  out.suspended.sort(compareByName);
+  out.done.sort(compareByName);
+  return out;
+}
+
+// Counts for the three selection boxes. Each counts both of its sections
+// (Waiting includes Suspended, OD-16).
+function segmentCounts(segments) {
+  return {
+    watching: segments.running.length + segments.binging.length,
+    waiting: segments.waiting.length + segments.suspended.length,
+    done: segments.done.length
+  };
+}
+
+// Library search (SRCH-2): case-insensitive substring match on show name,
+// across every segment (SRCH-3), results A-Z.
+function searchEntries(entries, query) {
+  var q = (query || '').trim().toLowerCase();
+  if (!q) return [];
+  return entries
+    .filter(function (e) { return e.show.name.toLowerCase().indexOf(q) !== -1; })
+    .sort(compareByName);
+}
+
+// --- Show load failures (§4.8) ------------------------------------------
+
+// LOAD-3: 'gone' when TVmaze says the show doesn't exist (404); anything
+// else (429 after retries, 5xx, no response, time limit, unreadable data)
+// is 'temporary'. `err.status` is set by the TVmaze client for HTTP errors.
+// The third kind, 'changed' (LOAD-12), is decided after a successful load.
+function classifyLoadFailure(err) {
+  return err && err.status === 404 ? 'gone' : 'temporary';
+}
+
+// LOAD-1/LOAD-4: the name to show for a library item whose TVmaze data
+// isn't loaded - its stored name, or its TVmaze id if none is stored yet.
+function storedShowName(item) {
+  return item.name || 'TVmaze show #' + item.showId;
+}
+
+// LOAD-1: copies TVmaze's current name onto a library item. Returns true
+// when the item changed (new or renamed), so the caller can save it.
+function rememberShowName(item, show) {
+  if (!show || typeof show.name !== 'string' || !show.name || item.name === show.name) return false;
+  item.name = show.name;
+  return true;
+}
+
+// LOAD-4: the Couldn't load section. `failed` maps showId -> 'temporary' |
+// 'gone' | 'changed'. Entries are shaped like list entries (show.name) so search
+// (LOAD-10) can match them, plus `failure`. Sorted A-Z.
+function buildFailedEntries(library, failed) {
+  return library
+    .filter(function (item) { return failed[item.showId]; })
+    .map(function (item) { return { item: item, show: { name: storedShowName(item) }, failure: failed[item.showId] }; })
+    .sort(compareByName);
+}
+
+// LOAD-2: while pacing after a 429, how long to wait before the next TVmaze
+// request so that no more than `max` start within any `windowMs`. `times` are the start times of
+// earlier requests (same clock as `now`). 0 means go now.
+function throttleDelay(times, now, max, windowMs) {
+  var recent = times.filter(function (t) { return now - t < windowMs; });
+  if (recent.length < max) return 0;
+  return Math.max(1, recent[recent.length - max] + windowMs - now);
+}
+
+// --- V2 data validation (GST-2, GST-18, SET-2) --------------------------
+
+function isPlainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+// One library item (DATA-2). Only shape is checked, not TVmaze existence.
+function isValidLibraryItem(item) {
+  if (!isPlainObject(item)) return false;
+  if (typeof item.showId !== 'number' || !isFinite(item.showId) || Math.floor(item.showId) !== item.showId) return false;
+  if (item.platform !== undefined && typeof item.platform !== 'string') return false;
+  if (item.watchedEpisodeId !== undefined && item.watchedEpisodeId !== null && typeof item.watchedEpisodeId !== 'number') return false;
+  if (item.availableOrder !== undefined && typeof item.availableOrder !== 'number') return false;
+  if (item.archived !== undefined && typeof item.archived !== 'boolean') return false;
+  if (item.pendingCaughtUp !== undefined && typeof item.pendingCaughtUp !== 'boolean') return false;
+  if (item.name !== undefined && typeof item.name !== 'string') return false;
+  if (item.watchedCode !== undefined && typeof item.watchedCode !== 'string') return false;
+  if (item.pendingSeasonNumber !== undefined && item.pendingSeasonNumber !== null) {
+    var p = item.pendingSeasonNumber;
+    if (!isPlainObject(p) || typeof p.season !== 'number' || typeof p.number !== 'number') return false;
+  }
+  return true;
+}
+
+// A whole library: an array of valid items with no duplicate showIds.
+function isValidLibrary(library) {
+  if (!Array.isArray(library)) return false;
+  var seen = {};
+  for (var i = 0; i < library.length; i++) {
+    if (!isValidLibraryItem(library[i])) return false;
+    if (seen[library[i].showId]) return false;
+    seen[library[i].showId] = true;
+  }
+  return true;
+}
+
+// The wrapper used for both the gist file and backup files (GST-1, DATA-7).
+function wrapPayload(library, updatedAt) {
+  return { app: APP_ID, schemaVersion: SCHEMA_VERSION, updatedAt: updatedAt, library: library };
+}
+
+function isValidPayload(p) {
+  return isPlainObject(p) &&
+    p.app === APP_ID &&
+    p.schemaVersion === SCHEMA_VERSION &&
+    typeof p.updatedAt === 'string' && !isNaN(Date.parse(p.updatedAt)) &&
+    isValidLibrary(p.library);
+}
+
+// Parses gist or backup text. Returns { ok: true, payload } or
+// { ok: false, reason } where reason is 'json' (not JSON), 'v1' (a V1
+// backup: a bare array, also returned as `items`) or 'shape' (JSON, but
+// not a V2-format payload).
+function parsePayloadText(text) {
+  var parsed;
+  try { parsed = JSON.parse(text); } catch (e) { return { ok: false, reason: 'json' }; }
+  if (Array.isArray(parsed)) return { ok: false, reason: 'v1', items: parsed };
+  if (!isValidPayload(parsed)) return { ok: false, reason: 'shape' };
+  return { ok: true, payload: parsed };
+}
+
+// --- V3: v1 lists (first-run import and v1 backup files) -------------------
+
+// The DATA-2 fields copied from a v1 entry; anything else is left behind.
+var V1_IMPORT_FIELDS = ['showId', 'platform', 'watchedEpisodeId', 'pendingSeasonNumber',
+  'availableOrder', 'archived', 'archivedAt', 'archivedSnapshot'];
+
+// Why a v1 entry can't be imported (shown to the user, SET-4).
+var V1_SKIP_REASONS = {
+  invalid: 'This entry is incomplete or damaged.'
+};
+
+// Converts v1 entries to a library: { library, skipped }. Entries in v1's
+// oldest format (watchedThrough) are converted the way v1's own loadLibrary
+// did; entries with no platform are kept without one (only Add requires a
+// platform). Skipped entries are { showId (number or null), reason } with a
+// V1_SKIP_REASONS key. Repeated showIds are imported once. The input is
+// not changed.
+function convertV1Library(items) {
+  var library = [], skipped = [], seen = {};
+  items.forEach(function (raw) {
+    var showId = isPlainObject(raw) && typeof raw.showId === 'number' ? raw.showId : null;
+    if (showId !== null && seen[showId]) return;
+    if (!isPlainObject(raw)) { skipped.push({ showId: null, reason: 'invalid' }); return; }
+    var item = {};
+    V1_IMPORT_FIELDS.forEach(function (f) { if (raw[f] !== undefined) item[f] = raw[f]; });
+    if (raw.watchedThrough && raw.watchedEpisodeId === undefined) {
+      item.pendingSeasonNumber = raw.watchedThrough;
+      item.watchedEpisodeId = null;
+    }
+    if (typeof item.platform === 'string') {
+      item.platform = item.platform.trim();
+      if (!item.platform) delete item.platform;
+    }
+    if (!isValidLibraryItem(item)) { skipped.push({ showId: showId, reason: 'invalid' }); return; }
+    seen[showId] = true;
+    library.push(item);
+  });
+  return { library: library, skipped: skipped };
+}
+
+// --- V3: combining two lists (decision 5) ---------------------------------
+
+// Every show from both lists; for a show in both, the gist's item is used.
+// Gist shows come first, in the gist's order, then the shows only this
+// device has. Neither input is changed.
+function combineLibraries(gistLibrary, localLibrary) {
+  var inGist = {};
+  gistLibrary.forEach(function (item) { inGist[item.showId] = true; });
+  return gistLibrary.concat(localLibrary.filter(function (item) { return !inGist[item.showId]; }));
+}
+
+// --- V2 sync decisions (GST-3, GST-7) ------------------------------------
+
+// V3: what to do after reading the gist. The gist "changed" when its
+// updatedAt differs from this device's last sync (another device wrote it);
+// this device "changed" when it has a change made after its last sync.
+// needsPull (a damaged working copy) counts the gist as changed. Returns:
+//   'none'    - both sides already match
+//   'push'    - only this device changed: upload its list
+//   'pull'    - only the gist changed: use the gist's list
+//   'combine' - both changed: combine (gist wins), then upload
+function decideSync(remoteUpdatedAt, lastLocalChangeAt, lastSyncedAt, needsPull) {
+  var remoteChanged = !!needsPull || remoteUpdatedAt !== lastSyncedAt;
+  var localChanged = !!lastLocalChangeAt && (!lastSyncedAt || lastLocalChangeAt > lastSyncedAt);
+  if (remoteChanged && localChanged) return 'combine';
+  if (remoteChanged) return 'pull';
+  if (localChanged) return 'push';
+  return 'none';
+}
+
+// A timestamp that is always later than `previousIso`, so two changes in
+// the same millisecond still compare as newer than each other.
+function nextTimestamp(nowMs, previousIso) {
+  var prev = previousIso ? Date.parse(previousIso) : 0;
+  var t = nowMs > prev ? nowMs : prev + 1;
+  return new Date(t).toISOString();
+}
+
+// From GitHub's gist list, the ids of gists holding a myshows.json file.
+function findCandidateGistIds(gistList) {
+  return gistList
+    .filter(function (g) { return g && g.files && g.files[GIST_FILENAME]; })
+    .map(function (g) { return g.id; });
+}
+
+// Splits fetched candidates ({ id, text }) into valid V2 lists and invalid
+// ones (SYN-4). Valid ones are sorted newest first for the picker.
+function classifyCandidates(candidates) {
+  var valid = [], invalid = [];
+  candidates.forEach(function (c) {
+    var result = c.text == null ? { ok: false } : parsePayloadText(c.text);
+    if (result.ok) valid.push({ id: c.id, payload: result.payload });
+    else invalid.push(c.id);
+  });
+  valid.sort(function (a, b) { return b.payload.updatedAt.localeCompare(a.payload.updatedAt); });
+  return { valid: valid, invalid: invalid };
+}
+
+// User-facing text for each sync error code (SYN-5, §7.3).
+function describeSyncError(code, retryAtText) {
+  switch (code) {
+    case 'offline': return 'Offline — changes saved on this device. They will sync when you are back online.';
+    case 'token': return 'Sync error — token rejected. Your GitHub token has expired, been revoked, or is missing the gist scope. Use Change token.';
+    case 'notfound': return 'Sync error — gist not found. It may have been deleted on GitHub. Use Recreate gist to make a new one from the list on this device.';
+    case 'malformed': return 'Sync error — your gist contains a file that is not a valid My Shows list. It was not applied; the list on this device is unchanged.';
+    case 'invalid': return 'Sync error — the list on this device failed validation, so it was not uploaded. Your gist is unchanged.';
+    case 'ratelimit': return 'GitHub’s rate limit was reached. Sync will try again' + (retryAtText ? ' after ' + retryAtText : ' later') + '.';
+    default: return 'Sync error — GitHub returned an error. Sync will try again on your next change, or use Sync now.';
+  }
+}
+
+// "just now", "5 min ago", or a clock time for older syncs.
+function formatSyncTime(iso, nowMs) {
+  if (!iso) return 'never';
+  var diffMin = Math.floor((nowMs - Date.parse(iso)) / 60000);
+  if (diffMin < 1) return 'just now';
+  if (diffMin < 60) return diffMin + ' min ago';
+  var d = new Date(iso);
+  var sameDay = d.toDateString() === new Date(nowMs).toDateString();
+  var time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return sameDay ? 'today ' + time : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + time;
+}
+// === PURE LOGIC END ===
+
+// ---------------------------------------------------------------------
+// 3. Storage. localStorage holds the working copy and, when sync is on,
+//    the sync settings (DATA-1). V3: the v1 list is read once, on first
+//    run, and never changed or deleted.
+// ---------------------------------------------------------------------
+
+function readJson(key) {
+  try {
+    var raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Writes a value; state.saveFailed drives the MSG-1 save message, which
+// clears itself once a save succeeds.
+function writeJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    state.saveFailed = false;
+    return true;
+  } catch (e) {
+    state.saveFailed = true;
+    return false;
+  }
+}
+
+// The local working copy as { library, damaged }. A missing or invalid
+// copy gives an empty library with damaged: true (GST-20).
+function loadLocalLibrary() {
+  var lib = readJson(LIBRARY_KEY);
+  return isValidLibrary(lib) ? { library: lib, damaged: false } : { library: [], damaged: true };
+}
+
+// Writes the working copy only. Used when the change came FROM the gist.
+function writeLocalLibrary(library) {
+  writeJson(LIBRARY_KEY, library);
+}
+
+// Every user change goes through here: saved on the device immediately,
+// then a push to the gist is scheduled (ARC-5, GST-4).
+function saveLibrary(library) {
+  writeLocalLibrary(library);
+  noteLocalChange();
+}
+
+// V3: the one-time import of My Shows 1's list on this device. Combines it
+// into the working copy (the working copy wins for a show in both), then
+// records that the import ran, so it runs once. The v1 key is only read.
+// Returns { added, skipped }: how many shows it added to the working copy,
+// and how many v1 entries couldn't be read.
+function importV1ListOnce() {
+  var result = { added: 0, skipped: 0 };
+  var done, raw;
+  try {
+    done = localStorage.getItem(V1_IMPORTED_KEY);
+    raw = done ? null : localStorage.getItem(V1_LIBRARY_KEY);
+  } catch (e) {
+    return result;
+  }
+  if (done) return result;
+  var items = null;
+  try { items = raw ? JSON.parse(raw) : null; } catch (e) { items = null; }
+  if (Array.isArray(items) && items.length) {
+    var converted = convertV1Library(items);
+    if (converted.library.length) {
+      var local = loadLocalLibrary();
+      var library = combineLibraries(local.library, converted.library);
+      if (!writeJson(LIBRARY_KEY, library)) return result; // not recorded: try again next time
+      result.added = library.length - local.library.length;
+    }
+    result.skipped = converted.skipped.length;
+  }
+  writeJson(V1_IMPORTED_KEY, new Date().toISOString());
+  return result;
+}
+
+// Sync settings (DATA-5). Their presence means sync is on.
+function loadSyncSettings() {
+  var s = readJson(SYNC_KEY);
+  return s && typeof s.token === 'string' && s.token && typeof s.gistId === 'string' && s.gistId ? s : null;
+}
+
+function saveSyncSettings(settings) {
+  writeJson(SYNC_KEY, settings);
+}
+
+// LOAD-17: the saved TVmaze data for one show, or null when there is
+// none or it fails validation (DATA-10).
+function loadShowData(showId) {
+  var data = readJson(SHOW_DATA_PREFIX + showId);
+  return isValidShowData(data, showId) ? data : null;
+}
+
+// LOAD-17: saves one show's trimmed data. Best effort and silent: if the
+// device's storage is full, that show just loads from TVmaze next time.
+// Deliberately not writeJson, so it never raises the MSG-1 save message.
+function saveShowData(showId, data) {
+  try {
+    localStorage.setItem(SHOW_DATA_PREFIX + showId, JSON.stringify(data));
+  } catch (e) { /* best effort */ }
+}
+
+function removeShowData(showId) {
+  try {
+    localStorage.removeItem(SHOW_DATA_PREFIX + showId);
+  } catch (e) { /* nothing to remove */ }
+}
+
+// DATA-10: removes saved data for every show not in `library`
+// (all of it when the library is empty).
+function removeShowDataExcept(library) {
+  var keep = {};
+  library.forEach(function (item) { keep[SHOW_DATA_PREFIX + item.showId] = true; });
+  try {
+    var stale = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (key && key.indexOf(SHOW_DATA_PREFIX) === 0 && !keep[key]) stale.push(key);
+    }
+    stale.forEach(function (key) { localStorage.removeItem(key); });
+  } catch (e) { /* nothing to remove */ }
+}
+
+// V3: turning sync off removes the token and gist link from this device;
+// the list stays.
+function clearSyncSettings() {
+  try {
+    localStorage.removeItem(SYNC_KEY);
+  } catch (e) { /* nothing to clear */ }
+}
+
+// ---------------------------------------------------------------------
+// 4. TVmaze client (public API, no key). Every request goes through
+//    tvmazeGet. Requests go out at once, so answers the browser already
+//    has cached arrive immediately; only after TVmaze refuses one (429)
+//    are requests paced to its rate limit, and the refused one is retried
+//    automatically (LOAD-2).
+// ---------------------------------------------------------------------
+
+var tvmazeStarts = [];              // start times of recent requests (monotonic ms)
+var tvmazeTurn = Promise.resolve(); // requests take their turn in order
+var tvmazePacedUntil = 0;           // pace requests until this time (monotonic ms); 0 = not pacing
+
+// Monotonic milliseconds, so pacing isn't affected by clock changes.
+function monotonicNow() {
+  return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
+}
+
+function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+// Resolves when the next TVmaze request may start: at once normally, or
+// when throttleDelay allows while pacing after a 429. Pacing lasts until a
+// full window passes with no paced request, so a queue of retries drains
+// at TVmaze's pace before requests go out freely again.
+function tvmazeSlot() {
+  function takeTurn() {
+    var now = monotonicNow();
+    tvmazeStarts = tvmazeStarts.filter(function (t) { return now - t < TVMAZE_WINDOW_MS; });
+    if (now < tvmazePacedUntil) {
+      var delay = throttleDelay(tvmazeStarts, now, TVMAZE_MAX_REQUESTS, TVMAZE_WINDOW_MS);
+      if (delay > 0) return sleep(delay).then(takeTurn);
+      tvmazePacedUntil = Math.max(tvmazePacedUntil, now + TVMAZE_WINDOW_MS);
+    }
+    tvmazeStarts.push(now);
+  }
+  tvmazeTurn = tvmazeTurn.then(takeTurn);
+  return tvmazeTurn;
+}
+
+// Seconds from a Retry-After header as ms, or the default wait.
+function retryAfterMs(response) {
+  var secs = Number(response.headers && response.headers.get && response.headers.get('Retry-After'));
+  return secs > 0 ? secs * 1000 : TVMAZE_RETRY_MS;
+}
+
+// fetch with a time limit (LOAD-16): rejects if no response arrives within
+// TVMAZE_TIMEOUT_MS, and aborts the request where the browser supports it.
+function fetchWithTimeout(url) {
+  var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var timer;
+  var timeout = new Promise(function (resolve, reject) {
+    timer = setTimeout(function () {
+      if (controller) controller.abort();
+      reject(new Error('TVmaze did not answer within ' + Math.round(TVMAZE_TIMEOUT_MS / 1000) + ' seconds'));
+    }, TVMAZE_TIMEOUT_MS);
+  });
+  var request = fetch(url, controller ? { signal: controller.signal } : undefined);
+  return Promise.race([request, timeout]).then(
+    function (r) { clearTimeout(timer); return r; },
+    function (err) { clearTimeout(timer); throw err; });
+}
+
+// GET returning parsed JSON. HTTP errors reject with an Error whose
+// `status` is the response code (LOAD-3). A 429 turns pacing on and is
+// retried up to TVMAZE_429_RETRIES times after waiting first.
+function tvmazeGet(path, attempt) {
+  attempt = attempt || 0;
+  return tvmazeSlot().then(function () { return fetchWithTimeout(TVMAZE_API + path); }).then(function (r) {
+    if (r.status === 429) {
+      var waitMs = retryAfterMs(r);
+      tvmazePacedUntil = Math.max(tvmazePacedUntil, monotonicNow() + waitMs + TVMAZE_WINDOW_MS);
+      if (attempt < TVMAZE_429_RETRIES) {
+        return sleep(waitMs).then(function () { return tvmazeGet(path, attempt + 1); });
+      }
+    }
+    if (!r.ok) {
+      var err = new Error('TVmaze returned ' + r.status);
+      err.status = r.status;
+      throw err;
+    }
+    return r.json();
+  });
+}
+
+function searchShows(query) {
+  return tvmazeGet('/search/shows?q=' + encodeURIComponent(query));
+}
+
+// Just a show's name, for listing V1 entries that weren't imported.
+// Resolves to null when it can't be looked up.
+function fetchShowName(showId) {
+  return tvmazeGet('/shows/' + showId)
+    .then(function (show) { return show && show.name ? show.name : null; }, function () { return null; });
+}
+
+// Show info plus every episode. Uses ?specials=1 because ?embed=episodes
+// silently drops specials.
+function fetchShowWithEpisodes(showId) {
+  return Promise.all([
+    tvmazeGet('/shows/' + showId),
+    tvmazeGet('/shows/' + showId + '/episodes?specials=1')
+  ]).then(function (results) {
+    var show = results[0];
+    show._embedded = { episodes: results[1] };
+    return show;
+  });
+}
+
+// ---------------------------------------------------------------------
+// 5. Gist client. Plain fetch against api.github.com (GST-16). Every
+//    failure is turned into a GistError with one of these codes:
+//    offline | token | scope | notfound | ratelimit | server
+// ---------------------------------------------------------------------
+
+function GistError(code, status, retryAt) {
+  this.code = code;
+  this.status = status || 0;
+  this.retryAt = retryAt || 0;
+}
+
+// Classifies a non-OK GitHub response.
+function errorFromResponse(res) {
+  var remaining = res.headers.get('x-ratelimit-remaining');
+  if (res.status === 429 || (res.status === 403 && remaining === '0')) {
+    var reset = parseInt(res.headers.get('x-ratelimit-reset'), 10);
+    var retryAfter = parseInt(res.headers.get('retry-after'), 10);
+    var retryAt = reset ? reset * 1000 : Date.now() + (retryAfter ? retryAfter * 1000 : 60000);
+    return new GistError('ratelimit', res.status, retryAt);
+  }
+  if (res.status === 401 || res.status === 403) return new GistError('token', res.status);
+  if (res.status === 404) return new GistError('notfound', res.status);
+  return new GistError('server', res.status);
+}
+
+// One authenticated GitHub request. Resolves to the Response when OK.
+function githubRequest(method, path, token, body) {
+  var options = {
+    method: method,
+    cache: 'no-store', // V3 fix 1: GitHub sends max-age=60; never use a saved copy
+    headers: {
+      'Accept': 'application/vnd.github+json',
+      'Authorization': 'Bearer ' + token
+    }
+  };
+  if (body !== undefined) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(body);
+  }
+  return fetch(GITHUB_API + path, options).then(function (res) {
+    if (!res.ok) throw errorFromResponse(res);
+    return res;
+  }, function () {
+    throw new GistError('offline');
+  });
+}
+
+// Checks a token (SYN-3). Rejects with 'token' for a bad token and 'scope'
+// when GitHub reports the token's scopes and gist is not among them.
+function checkToken(token) {
+  return githubRequest('GET', '/user', token).then(function (res) {
+    var scopes = res.headers.get('x-oauth-scopes');
+    if (scopes !== null && scopes.split(',').map(function (s) { return s.trim(); }).indexOf('gist') === -1) {
+      throw new GistError('scope');
+    }
+  });
+}
+
+// Every gist id in the user's account holding myshows.json (all pages).
+function listCandidateGistIds(token) {
+  var ids = [];
+  function page(n) {
+    return githubRequest('GET', '/gists?per_page=100&page=' + n, token)
+      .then(function (res) { return res.json(); })
+      .then(function (list) {
+        ids = ids.concat(findCandidateGistIds(list));
+        if (list.length === 100 && n < 30) return page(n + 1);
+        return ids;
+      });
+  }
+  return page(1);
+}
+
+// Reads one gist. Resolves to { id, text } where text is the myshows.json
+// content, or null if the gist no longer has that file.
+function readGist(token, gistId) {
+  return githubRequest('GET', '/gists/' + gistId, token)
+    .then(function (res) { return res.json(); })
+    .then(function (gist) {
+      var file = gist.files && gist.files[GIST_FILENAME];
+      if (!file) return { id: gistId, text: null };
+      if (!file.truncated) return { id: gistId, text: file.content };
+      // Large files are truncated in the API response; fetch the raw copy.
+      return fetch(file.raw_url, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new GistError('server', r.status);
+        return r.text();
+      }, function () { throw new GistError('offline'); })
+        .then(function (text) { return { id: gistId, text: text }; });
+    });
+}
+
+// Creates the secret My Shows gist (GST-17). Resolves to its id.
+function createGist(token, payload) {
+  return githubRequest('POST', '/gists', token, {
+    description: GIST_DESCRIPTION,
+    public: false,
+    files: { 'myshows.json': { content: JSON.stringify(payload, null, 2) } }
+  }).then(function (res) { return res.json(); })
+    .then(function (gist) { return gist.id; });
+}
+
+// Replaces myshows.json in an existing gist.
+function writeGist(token, gistId, payload) {
+  return githubRequest('PATCH', '/gists/' + gistId, token, {
+    files: { 'myshows.json': { content: JSON.stringify(payload, null, 2) } }
+  });
+}
+
+// ---------------------------------------------------------------------
+// 6. Sync controller (only when sync is on). V3: every exchange reads the
+//    gist first, then pulls, uploads, or combines (gist wins) and uploads,
+//    so a device with an old copy never overwrites another device's change.
+//    Work is queued so only one GitHub exchange runs at a time.
+// ---------------------------------------------------------------------
+
+var sync = {
+  settings: null,      // DATA-5 record, or null when sync is off
+  status: 'synced',    // synced | syncing | offline | error
+  errorCode: '',       // see describeSyncError
+  retryAt: 0,          // rate-limit retry time (ms)
+  timer: null,         // debounce / retry timer
+  queue: Promise.resolve()
+};
+
+function isConnected() { return !!sync.settings; }
+
+// Runs fn after any sync work already in progress.
+function enqueue(fn) {
+  sync.queue = sync.queue.then(fn, fn);
+  return sync.queue;
+}
+
+// Called by saveLibrary for every local change.
+function noteLocalChange() {
+  if (!isConnected()) return;
+  sync.settings.lastLocalChangeAt = nextTimestamp(Date.now(), sync.settings.lastLocalChangeAt);
+  saveSyncSettings(sync.settings);
+  schedulePush();
+}
+
+// Automatic syncing stops after a rejected token until it is changed
+// (GST-9) and waits out a rate limit (GST-11).
+function automaticSyncBlocked() {
+  return sync.errorCode === 'token' || sync.errorCode === 'scope';
+}
+
+function schedulePush() {
+  if (automaticSyncBlocked()) return;
+  clearTimeout(sync.timer);
+  var wait = Math.max(SYNC_DEBOUNCE_MS, sync.retryAt - Date.now());
+  sync.timer = setTimeout(function () { enqueue(syncStep); }, wait);
+}
+
+// Used on load, resume, Sync now and after each change (debounced).
+function syncNow() {
+  if (!isConnected()) return Promise.resolve();
+  clearTimeout(sync.timer);
+  return enqueue(syncStep);
+}
+
+function syncStep() {
+  if (!isConnected()) return;
+  if (Date.now() < sync.retryAt) { scheduleRetry(); return; }
+  // GST-18: never write a list that fails validation.
+  if (!isValidLibrary(state.library)) { setSyncError('invalid'); return; }
+  setSyncStatus('syncing');
+  var s = sync.settings;
+  return readGist(s.token, s.gistId).then(function (remote) {
+    if (sync.settings !== s) return; // sync was turned off meanwhile
+    if (remote.text === null) throw new GistError('notfound');
+    var parsed = parsePayloadText(remote.text);
+    if (!parsed.ok) { setSyncError('malformed'); return; } // GST-12
+    var action = decideSync(parsed.payload.updatedAt, s.lastLocalChangeAt, s.lastSyncedAt, s.needsPull);
+    if (action === 'pull') return applyRemote(parsed.payload);
+    if (action === 'combine') return combineAndUpload(parsed.payload);
+    if (action === 'push') return upload(s.lastLocalChangeAt);
+    setSyncStatus('synced');
+  }).catch(handleSyncFailure);
+}
+
+// Writes the working copy to the gist with the given updatedAt.
+function upload(updatedAt) {
+  var s = sync.settings;
+  var payload = wrapPayload(state.library, updatedAt);
+  return writeGist(s.token, s.gistId, payload).then(function () {
+    s.lastSyncedAt = updatedAt;
+    if (!s.lastLocalChangeAt || s.lastLocalChangeAt < updatedAt) s.lastLocalChangeAt = updatedAt;
+    saveSyncSettings(s);
+    setSyncStatus('synced');
+  });
+}
+
+// Replaces the working copy with the gist's list (only the gist changed).
+function applyRemote(payload) {
+  var s = sync.settings;
+  state.library = payload.library;
+  writeLocalLibrary(state.library);
+  s.lastLocalChangeAt = payload.updatedAt;
+  s.lastSyncedAt = payload.updatedAt;
+  delete s.needsPull;
+  saveSyncSettings(s);
+  setSyncStatus('synced');
+  return refreshAfterLibraryChange().then(rerenderAfterSync);
+}
+
+// V3 (decision 5): both sides changed. Every show is kept, the gist's item
+// wins for a show in both; the result is saved here, then uploaded with a
+// time later than both, so every device (V2 ones too) pulls it.
+function combineAndUpload(payload) {
+  var s = sync.settings;
+  state.library = combineLibraries(payload.library, state.library);
+  var later = payload.updatedAt > (s.lastLocalChangeAt || '') ? payload.updatedAt : s.lastLocalChangeAt;
+  var updatedAt = nextTimestamp(Date.now(), later);
+  s.lastLocalChangeAt = updatedAt;
+  s.lastSyncedAt = payload.updatedAt; // the gist as last read; the upload below moves it on
+  delete s.needsPull; // the gist's list is now part of the working copy
+  writeLocalLibrary(state.library);
+  saveSyncSettings(s);
+  refreshAfterLibraryChange().then(rerenderAfterSync);
+  return upload(updatedAt);
+}
+
+function handleSyncFailure(err) {
+  var code = err && err.code ? err.code : 'server';
+  if (code === 'ratelimit') {
+    sync.retryAt = err.retryAt;
+    scheduleRetry();
+  }
+  setSyncError(code);
+}
+
+function scheduleRetry() {
+  clearTimeout(sync.timer);
+  sync.timer = setTimeout(syncNow, Math.max(1000, sync.retryAt - Date.now()));
+}
+
+function setSyncStatus(status) {
+  sync.status = status;
+  if (status !== 'error' && status !== 'offline') sync.errorCode = '';
+  if (status === 'synced') sync.retryAt = 0;
+  onSyncStateChanged();
+}
+
+function setSyncError(code) {
+  sync.errorCode = code;
+  sync.status = code === 'offline' ? 'offline' : 'error';
+  onSyncStateChanged();
+}
+
+// Becomes the connected state after setup.
+function connect(settings) {
+  sync.settings = settings;
+  sync.errorCode = '';
+  sync.retryAt = 0;
+  sync.status = 'synced';
+  saveSyncSettings(settings);
+}
+
+// V3: turn sync off on this device. The list stays here and in the gist.
+function disconnect() {
+  clearTimeout(sync.timer);
+  clearSyncSettings();
+  sync.settings = null;
+  sync.errorCode = '';
+  sync.retryAt = 0;
+  sync.status = 'synced';
+  state.setup = freshSetupState();
+  state.view = 'sync';
+  render();
+}
+
+// ---------------------------------------------------------------------
+// 7. Rendering
+// ---------------------------------------------------------------------
+
+function freshSetupState() {
+  return { token: '', busy: false, error: '', choices: null, choiceId: null, invalidFound: false };
+}
+
+var state = {
+  view: 'loading', // loading | list | add | detail | settings | sync | backup | importreport
+  library: [],
+  computed: {},     // showId -> { show, episodes, status }
+  failed: {},       // showId -> 'temporary' | 'gone' (LOAD-3); never stored
+  loading: {},      // showId -> true while its TVmaze data is being fetched (LOAD-8)
+  failedScreen: { busy: false, error: '' }, // LOAD-6 Retry state
+  segment: 'watching',
+  listQuery: '',
+  justAddedShowId: null, // ADD-5: row highlighted after adding
+  addFlow: null,
+  detailShowId: null,
+  notices: [],      // MSG-1: messages above the list, each dismissed by the user
+  saveFailed: false, // MSG-1: the last save on this device failed
+  importReport: null, // SET-4 result shown after a V1 import
+  setup: freshSetupState(),
+  syncUi: { changingToken: false, token: '', busy: false, message: '' }
+};
+
+var root = document.getElementById('app');
+
+function render() {
+  renderToolbar();
+  if (state.view === 'loading') return renderLoading();
+  if (state.view === 'add') return renderAdd();
+  if (state.view === 'detail') return renderDetail();
+  if (state.view === 'settings') return renderSettings();
+  if (state.view === 'sync') return renderSync();
+  if (state.view === 'backup') return renderBackup();
+  if (state.view === 'importreport') return renderImportReport();
+  return renderList();
+}
+
 function stripHtml(html) {
   if (!html) return '';
   var div = document.createElement('div');
@@ -406,245 +1624,536 @@ function stripHtml(html) {
   return div.textContent || div.innerText || '';
 }
 
-// ---------------------------------------------------------------------
-// Storage
-// ---------------------------------------------------------------------
+function formatDate(airdate) {
+  var d = new Date(airdate + 'T00:00:00');
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
 
-var STORAGE_KEY = 'my-shows-library-v1';
+// --- Shared chrome ------------------------------------------------------
 
-function loadLibrary() {
-  try {
-    var raw = localStorage.getItem(STORAGE_KEY);
-    var library = raw ? JSON.parse(raw) : [];
-    // Migrate pre-existing entries saved before watched-episode tracking
-    // switched from season/number (ambiguous for specials sharing a season)
-    // to a unique episode id.
-    library.forEach(function (item) {
-      if (item.watchedThrough && item.watchedEpisodeId === undefined) {
-        item.pendingSeasonNumber = item.watchedThrough;
-        item.watchedEpisodeId = null;
-        delete item.watchedThrough;
-      }
-    });
-    return Promise.resolve(library);
-  } catch (e) {
-    return Promise.resolve([]);
+var SYNC_LABELS = { synced: '✓ Synced', syncing: '⟳ Syncing…', offline: 'Offline', error: '⚠ Sync error' };
+
+function syncIndicatorHtml() {
+  return '<button class="sync-ind ' + sync.status + '" id="sync-indicator" aria-label="Sync status">' +
+    SYNC_LABELS[sync.status] + '</button>';
+}
+
+// "Version 2.6.3" under the wordmark, linking to the changelog (VER-1).
+function versionLineHtml() {
+  return '<a class="version-link" id="version-link" href="../changelog/">Version ' + APP_VERSION + '</a>';
+}
+
+// Header on every screen: "My Shows" wordmark (home link, NAV-7) with the
+// version below it, and the sync indicator while sync is on (OD-8).
+function appHeaderHtml() {
+  return '<div class="app-header"><div><button class="wordmark" id="home-link">My Shows</button>' + versionLineHtml() + '</div>' +
+    (isConnected() ? syncIndicatorHtml() : '') + '</div>';
+}
+
+// Title row; sub-screens get a back arrow (NAV-8).
+function screenTitleHtml(title, withBack) {
+  return '<div class="screen-title">' +
+    (withBack ? '<button class="icon-btn" id="back-btn" aria-label="Back">&larr;</button>' : '') +
+    '<h1>' + escapeHtml(title) + '</h1></div>';
+}
+
+function bindChrome(onBack) {
+  var home = document.getElementById('home-link');
+  if (home) home.onclick = openList;
+  var ind = document.getElementById('sync-indicator');
+  if (ind) ind.onclick = openSync;
+  var back = document.getElementById('back-btn');
+  if (back && onBack) back.onclick = onBack;
+}
+
+// Updates only the indicator so a sync never rebuilds a screen the user
+// is typing in (iOS drops keyboard focus when an input is replaced).
+function onSyncStateChanged() {
+  var ind = document.getElementById('sync-indicator');
+  if (ind) {
+    ind.className = 'sync-ind ' + sync.status;
+    ind.textContent = SYNC_LABELS[sync.status];
   }
+  var typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+  if ((state.view === 'settings' || state.view === 'sync') && !typing) render();
 }
 
-function saveLibrary(library) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(library));
-  } catch (e) {
-    state.errorBanner = 'Could not save. Your device storage may be full or private browsing is on.';
+// Bottom tool bar (NAV-1..6), hidden while loading.
+function renderToolbar() {
+  var bar = document.getElementById('toolbar');
+  if (state.view === 'loading') {
+    bar.className = 'hidden';
+    bar.innerHTML = '';
+    return;
   }
-  return Promise.resolve();
+  var active = { list: 'show', detail: 'show', add: 'add', settings: 'settings', sync: 'settings', backup: 'settings', importreport: 'settings' }[state.view];
+  bar.className = '';
+  bar.innerHTML = '<div class="bar">' +
+    '<button id="tab-show" class="' + (active === 'show' ? 'active' : '') + '">▣ Show</button>' +
+    '<button id="tab-add" class="' + (active === 'add' ? 'active' : '') + '">＋ Add Show</button>' +
+    '<button id="tab-settings" class="' + (active === 'settings' ? 'active' : '') + '">⚙ Settings</button>' +
+    '</div>';
+  document.getElementById('tab-show').onclick = openList;
+  document.getElementById('tab-add').onclick = openAddFlow;
+  document.getElementById('tab-settings').onclick = openSettings;
 }
 
-// ---------------------------------------------------------------------
-// TVmaze API
-// ---------------------------------------------------------------------
+var toastTimer = null;
 
-function searchShows(query) {
-  return fetch('https://api.tvmaze.com/search/shows?q=' + encodeURIComponent(query))
-    .then(function (r) {
-      if (!r.ok) throw new Error('TVmaze returned ' + r.status);
-      return r.json();
-    });
-}
-
-function fetchShowWithEpisodes(showId) {
-  return Promise.all([
-    fetch('https://api.tvmaze.com/shows/' + showId).then(function (r) { return r.json(); }),
-    fetch('https://api.tvmaze.com/shows/' + showId + '/episodes?specials=1').then(function (r) { return r.json(); })
-  ]).then(function (results) {
-    var show = results[0];
-    var episodes = results[1];
-    show._embedded = { episodes: episodes };
-    return show;
-  });
-}
-
-// ---------------------------------------------------------------------
-// App state
-// ---------------------------------------------------------------------
-
-var state = {
-  view: 'loading', // loading | list | add | detail
-  library: [],
-  computed: {}, // showId -> { show, episodes, status }
-  addFlow: { query: '', results: [], selected: null, platform: '', season: '', episode: '', error: '' },
-  detailShowId: null,
-  errorBanner: ''
-};
-
-var root = document.getElementById('app');
-
-function render() {
-  if (state.view === 'loading') return renderLoading();
-  if (state.view === 'add') return renderAdd();
-  if (state.view === 'detail') return renderDetail();
-  if (state.view === 'backup') return renderBackup();
-  return renderList();
+// Short confirmation above the tool bar (ADD-5).
+function showToast(message) {
+  var el = document.getElementById('toast');
+  el.textContent = '✓ ' + message;
+  el.className = 'show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.className = ''; }, CONFIRM_MS);
 }
 
 function renderLoading() {
   root.innerHTML = '<div class="loading">Loading your shows…</div>';
 }
 
-// ---------------------------------------------------------------------
-// List view
-// ---------------------------------------------------------------------
+// --- Set up sync: Settings › Sync while sync is off (V3; SYN-2..4) ---------
 
-// Small "My Shows" brand mark shown above the top-bar on every screen
-// except the list screen itself (which already has "My Shows" as its main
-// title) - keeps the app identifiable when you're a few taps deep.
-function brandHeaderHtml() {
-  return '<p style="font-size:12px; color:var(--text-muted); font-weight:600; letter-spacing:0.02em; margin:0 0 6px;">My Shows</p>';
-}
+function renderSyncSetup() {
+  var su = state.setup;
+  var html = appHeaderHtml();
 
-// Points at the hosted myshows.fyi landing page (which links onward to the
-// how-to-use guide and changelog), not derived from window.location, since
-// self-hosted copies of this file should still point users back to the
-// canonical instructions rather than to wherever they happen to be hosted.
-// Shown at the bottom of every screen.
-function siteFooterHtml() {
-  return '<p style="margin-top:32px; text-align:center;"><a href="https://myshows.fyi" style="color:var(--text-muted); font-size:12px; font-weight:600;">About My Shows &amp; how to use</a></p>';
-}
-
-function renderList() {
-  var entries = state.library.map(function (item) {
-    var c = state.computed[item.showId];
-    if (!c) return null;
-    var status = withArchiveOverride(c.status, item.archived);
-    return { item: item, show: c.show, status: status, availableOrder: item.availableOrder || 0 };
-  }).filter(Boolean);
-
-  var groups = groupShows(entries.map(function (e) {
-    return { item: e.item, show: e.show, status: e.status, availableOrder: e.availableOrder };
-  }));
-
-  var html = '';
-  html += '<div class="top-bar" style="align-items:flex-start;">' +
-    '<div><h1 style="margin:12px 0 2px;">My Shows</h1><p style="font-size:13px;color:var(--text-secondary);margin:0;">A simple and private show tracker</p></div>' +
-    '<div style="display:flex;gap:4px;padding-top:14px;"><button class="icon-btn" id="backup-btn" aria-label="Backup and restore" style="font-size:18px;">&#8635;</button><button class="icon-btn" id="add-btn" aria-label="Add show">+</button></div>' +
-  '</div>';
-
-  if (state.errorBanner) {
-    html += '<p class="error-text">' + escapeHtml(state.errorBanner) + '</p>';
-  }
-
-  if (entries.length === 0) {
-    html += '<div class="empty">No shows yet.<br>Tap + to add the first one.</div>';
-    html += siteFooterHtml();
+  if (su.choices) {
+    html += screenTitleHtml('Choose your list', true);
+    html += '<p class="hint" style="font-size:14px;color:var(--text-secondary);">More than one My Shows list was found in your GitHub account. Choose the one to use.</p>';
+    su.choices.forEach(function (c) {
+      var count = c.payload.library.length;
+      html += '<label class="choice"><input type="radio" name="gist-choice" value="' + escapeHtml(c.id) + '"' + (su.choiceId === c.id ? ' checked' : '') + ' />' +
+        '<span>' + count + ' show' + (count === 1 ? '' : 's') + ' · updated ' + escapeHtml(formatDate(c.payload.updatedAt.slice(0, 10))) +
+        '<br><span class="row-sub">gist ' + escapeHtml(c.id.slice(0, 8)) + '…</span></span></label>';
+    });
+    html += '<p class="hint" style="margin-bottom:12px;">The others are left unchanged. Shows on this device that aren’t in the chosen list are added to it.</p>';
+    html += '<button class="primary" id="use-choice-btn"' + (su.choiceId && !su.busy ? '' : ' disabled') + '>' + (su.busy ? 'Loading…' : 'Use this list') + '</button>';
     root.innerHTML = html;
-    document.getElementById('add-btn').onclick = openAddFlow;
-    document.getElementById('backup-btn').onclick = openBackupFlow;
+    bindChrome(function () { state.setup = freshSetupState(); renderSync(); });
+    document.querySelectorAll('input[name="gist-choice"]').forEach(function (r) {
+      r.onchange = function () { su.choiceId = r.value; renderSync(); };
+    });
+    document.getElementById('use-choice-btn').onclick = useChosenGist;
     return;
   }
 
-  html += renderGroup('Available now', groups.available, 'available');
-  html += renderGroup('Upcoming', groups.upcoming, 'upcoming');
-  html += renderGroup('Pending return', groups.pending, 'pending');
-  html += renderGroup('Completed', groups.completed, 'completed');
-  html += siteFooterHtml();
+  html += screenTitleHtml('Set up sync', true);
+  html += '<p style="font-size:15px;line-height:1.6;margin:0 0 12px;">Sync keeps your list in a secret gist in your own GitHub account, so it’s the same on all your devices. Without it, your list stays on this device only.</p>';
+  html += '<p class="hint" style="margin:0 0 20px;">If your GitHub account already has a My Shows list, it is combined with the list on this device: every show is kept, and for a show in both, the GitHub copy is used.</p>';
+  html += '<div class="field"><p class="field-label">Personal access token (classic, gist scope)</p>' +
+    '<input type="password" id="token-input" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + escapeHtml(su.token) + '" />' +
+    '<p class="hint">Paste it from your password manager or Notes. It is stored only on this device.</p></div>';
+  html += '<p style="margin:0 0 20px;"><a class="text-link" href="' + TOKEN_HELP_URL + '" target="_blank" rel="noopener">How to get a token ▸</a></p>';
 
+  if (su.invalidFound) {
+    html += '<p class="error-text">Your My Shows gist contains a file that isn’t a valid list. It was not changed.</p>';
+    html += '<button class="primary" id="start-new-btn" style="margin-top:12px;"' + (su.busy ? ' disabled' : '') + '>' + (su.busy ? 'Creating…' : 'Start a new gist') + '</button>';
+  } else {
+    html += '<button class="primary" id="connect-btn"' + (su.busy ? ' disabled' : '') + '>' + (su.busy ? 'Connecting…' : 'Connect') + '</button>';
+    if (su.error) html += '<p class="error-text" style="margin-top:12px;">⚠ ' + escapeHtml(su.error) + '</p>';
+  }
   root.innerHTML = html;
-  document.getElementById('add-btn').onclick = openAddFlow;
-  document.getElementById('backup-btn').onclick = openBackupFlow;
+  bindChrome(openSettings);
 
-  entries.forEach(function (e) {
-    var rowEl = document.getElementById('row-' + e.item.showId);
-    if (!rowEl) return;
-    rowEl.onclick = function () { openDetail(e.item.showId); };
-    var markBtn = document.getElementById('mark-' + e.item.showId);
-    if (markBtn) {
-      markBtn.onclick = function (ev) {
-        ev.stopPropagation();
-        markWatched(e.item.showId);
-      };
-    }
-    var reactivateBtn = document.getElementById('reactivate-' + e.item.showId);
-    if (reactivateBtn) {
-      reactivateBtn.onclick = function (ev) {
-        ev.stopPropagation();
-        reactivateShow(e.item.showId);
-      };
-    }
+  document.getElementById('token-input').oninput = function (e) {
+    su.token = e.target.value;
+    if (su.invalidFound) { su.invalidFound = false; renderSync(); document.getElementById('token-input').focus(); }
+  };
+  var connectBtn = document.getElementById('connect-btn');
+  if (connectBtn) connectBtn.onclick = connectFromSetup;
+  var startNew = document.getElementById('start-new-btn');
+  if (startNew) startNew.onclick = function () { createAndConnect(su.token.trim()); };
+}
+
+// Redraws the setup form only while it is on screen.
+function renderSetupIfShown() {
+  if (state.view === 'sync' && !isConnected()) renderSync();
+}
+
+// Text for a failure during setup or Change token.
+function setupErrorText(err) {
+  var code = err && err.code;
+  if (code === 'token' || code === 'scope') return 'Token not valid or missing the gist scope.';
+  if (code === 'offline') return 'Couldn’t reach GitHub. Check your connection and try again.';
+  if (code === 'ratelimit') return 'GitHub’s rate limit was reached. Try again in a few minutes.';
+  return 'GitHub returned an error' + (err && err.status ? ' (' + err.status + ')' : '') + '. Try again.';
+}
+
+// Connect: check the token, then find or create the My Shows gist (SYN-4).
+function connectFromSetup() {
+  var su = state.setup;
+  var token = su.token.trim();
+  if (!token) { su.error = 'Enter your token.'; renderSetupIfShown(); return; }
+  su.busy = true; su.error = '';
+  renderSetupIfShown();
+  checkToken(token)
+    .then(function () { return listCandidateGistIds(token); })
+    .then(function (ids) {
+      if (ids.length === 0) return createAndConnect(token);
+      return Promise.all(ids.map(function (id) { return readGist(token, id); })).then(function (candidates) {
+        var found = classifyCandidates(candidates);
+        su.busy = false;
+        if (found.valid.length === 1) return finishConnect(token, found.valid[0].id, found.valid[0].payload);
+        if (found.valid.length > 1) {
+          su.choices = found.valid;
+          su.choiceId = null;
+          renderSetupIfShown();
+          return;
+        }
+        su.invalidFound = true;
+        renderSetupIfShown();
+      });
+    })
+    .catch(function (err) {
+      su.busy = false;
+      su.error = setupErrorText(err);
+      renderSetupIfShown();
+    });
+}
+
+function useChosenGist() {
+  var su = state.setup;
+  var choice = (su.choices || []).find(function (c) { return c.id === su.choiceId; });
+  if (!choice) return;
+  finishConnect(su.token.trim(), choice.id, choice.payload);
+}
+
+// No My Shows gist yet, or "Start a new gist": a new secret gist holding
+// the list on this device.
+function createAndConnect(token) {
+  var su = state.setup;
+  su.busy = true; su.error = '';
+  renderSetupIfShown();
+  var payload = wrapPayload(state.library, nextTimestamp(Date.now(), null));
+  return createGist(token, payload).then(function (gistId) {
+    return finishConnect(token, gistId, payload);
+  }).catch(function (err) {
+    su.busy = false;
+    su.error = setupErrorText(err);
+    su.invalidFound = false;
+    renderSetupIfShown();
   });
 }
 
-function renderGroup(label, entries, groupKey) {
-  if (entries.length === 0) return '';
-  var html = '<p class="section-label">' + label + '</p><div class="card-list">';
-  entries.forEach(function (e) {
-    html += renderRow(e, groupKey);
+// V3 (decision 5): stores the connection and combines the gist's list with
+// the one on this device (gist wins). If this device added shows, the
+// combined list is uploaded.
+function finishConnect(token, gistId, payload) {
+  var combined = combineLibraries(payload.library, state.library);
+  var addedHere = combined.length !== payload.library.length;
+  connect({
+    gistId: gistId, token: token, lastSyncedAt: payload.updatedAt,
+    lastLocalChangeAt: addedHere ? nextTimestamp(Date.now(), payload.updatedAt) : payload.updatedAt
   });
-  html += '</div>';
+  state.setup = freshSetupState();
+  state.library = combined;
+  writeLocalLibrary(state.library);
+  state.segment = 'watching';
+  state.view = 'list';
+  var loaded = refreshAfterLibraryChange();
+  render();
+  if (addedHere) syncNow();
+  return loaded;
+}
+
+// --- Main display (LIST, SRCH) --------------------------------------------
+
+// Library items joined with their computed data, archive override applied.
+function currentEntries() {
+  return state.library.map(function (item) {
+    var c = state.computed[item.showId];
+    if (!c) return null;
+    return { item: item, show: c.show, status: withArchiveOverride(c.status, item.archived), availableOrder: item.availableOrder || 0 };
+  }).filter(Boolean);
+}
+
+var EMPTY_TEXT = {
+  watching: 'Nothing to watch right now.<br>Shows move here when a new episode airs.',
+  waiting: 'No shows waiting.<br>Shows you’re caught up on that are still in production appear here, along with any you suspend.',
+  done: 'No finished shows yet.<br>Shows move here once the series has ended and you’ve watched every episode.'
+};
+
+// LIST-15: link to the README on GitHub, shown at the bottom of the main
+// display. Opens in a new tab so the app stays open (as V1).
+var README_URL = 'https://github.com/CyberAdvisor/MyShows-v2#readme';
+var ABOUT_LINK_HTML = '<a class="about-link" id="about-link" href="' + README_URL + '" target="_blank" rel="noopener">About My Shows &amp; how to use</a>';
+
+function renderList() {
+  var html = appHeaderHtml();
+
+  if (state.library.length === 0) {
+    html += '<div id="notices">' + noticesHtml() + '</div>';
+    html += '<div class="empty">No shows yet.<br>Tap Add Show to add the first one.</div>';
+    root.innerHTML = html + ABOUT_LINK_HTML;
+    bindChrome();
+    bindNotices();
+    return;
+  }
+
+  // The search input sits outside #list-body so typing never replaces it.
+  html += '<div class="search-box"><input type="search" id="list-search" placeholder="Search my shows" value="' + escapeHtml(state.listQuery) + '" /></div>';
+  html += '<div id="list-body"></div>';
+  root.innerHTML = html + ABOUT_LINK_HTML;
+  bindChrome();
+
+  document.getElementById('list-search').oninput = function (e) {
+    state.listQuery = e.target.value;
+    updateListBody();
+  };
+  updateListBody();
+}
+
+// --- MSG-1: messages above the list ------------------------------------
+
+var SAVE_FAILED_TEXT = 'Could not save on this device. Storage may be full or private browsing is on.';
+
+// Adds a message, unless the same one is already showing.
+function addNotice(text) {
+  if (state.notices.indexOf(text) === -1) state.notices.push(text);
+}
+
+// The save message (while saving fails) and each notice with its ✕.
+function noticesHtml() {
+  var html = state.saveFailed ? '<p class="error-text" id="save-failed">' + SAVE_FAILED_TEXT + '</p>' : '';
+  state.notices.forEach(function (text, i) {
+    html += '<div class="notice"><p>' + escapeHtml(text) + '</p>' +
+      '<button class="icon-btn notice-dismiss" data-notice="' + i + '" aria-label="Dismiss">\u2715</button></div>';
+  });
   return html;
 }
 
-function renderRow(e, groupKey) {
+// Wires the ✕ buttons; dismissing redraws only the messages.
+function bindNotices() {
+  document.querySelectorAll('.notice-dismiss').forEach(function (b) {
+    b.onclick = function () {
+      state.notices.splice(Number(b.getAttribute('data-notice')), 1);
+      document.getElementById('notices').innerHTML = noticesHtml();
+      bindNotices();
+    };
+  });
+}
+
+// LOAD-7: names every failed show; Retry reloads the temporary ones.
+function loadBannerHtml(failedEntries) {
+  if (failedEntries.length === 0) return '';
+  function names(kind) {
+    return failedEntries.filter(function (e) { return e.failure === kind; })
+      .map(function (e) { return escapeHtml(e.show.name); }).join(', ');
+  }
+  var temporary = names('temporary');
+  var gone = names('gone');
+  var changed = names('changed');
+  var html = '<div class="load-banner" id="load-banner">';
+  if (temporary) html += '<p>Couldn’t load: ' + temporary + '</p>';
+  if (gone) html += '<p>No longer on TVmaze: ' + gone + ' — tap it below to delete</p>';
+  if (changed) html += '<p>Episodes changed on TVmaze: ' + changed + ' — tap it below to fix</p>';
+  if (temporary) html += '<button id="retry-failed-btn">Retry</button>';
+  return html + '</div>';
+}
+
+// Rebuilds the banners, segment control and list (or search results) only.
+function updateListBody() {
+  var body = document.getElementById('list-body');
+  if (!body) return;
+  var entries = currentEntries();
+  var failedEntries = buildFailedEntries(state.library, state.failed);
+  // LOAD-15: shows being refetched keep their data, so only new ones count.
+  var loadingCount = Object.keys(state.loading).filter(function (id) { return !state.computed[id]; }).length;
+  var html = '';
+  html += '<div id="notices">' + noticesHtml() + '</div>';
+  html += loadBannerHtml(failedEntries);
+
+  if (state.listQuery.trim()) {
+    // SRCH-3/4: all segments, each row tagged with its group; failed shows
+    // match by stored name (LOAD-10).
+    var results = searchEntries(entries.concat(failedEntries), state.listQuery);
+    html += '<p class="section-label">Results in all groups</p>';
+    if (results.length === 0) {
+      html += '<div class="empty">No shows match "' + escapeHtml(state.listQuery.trim()) + '"</div>';
+    } else {
+      html += '<div class="card-list">' + results.map(function (e) {
+        return e.failure ? renderFailedRow(e, 'Couldn’t load') : renderRow(e, groupTagLabel(e.status));
+      }).join('') + '</div>';
+    }
+    body.innerHTML = html;
+    bindListBody(results);
+    return;
+  }
+
+  var segments = buildSegments(entries);
+  var counts = segmentCounts(segments);
+  html += '<div class="segments" role="tablist">';
+  ['watching', 'waiting', 'done'].forEach(function (key) {
+    html += '<button role="tab" data-segment="' + key + '" class="' + (state.segment === key ? 'active' : '') + '">' +
+      SEGMENT_LABELS[key] + '<span class="count">' + counts[key] + '</span></button>';
+  });
+  html += '</div>';
+
+  // LOAD-8: say how many are still loading so they don't look missing.
+  if (loadingCount) {
+    html += '<p class="loading-line" id="loading-line">Loading ' + loadingCount + ' more show' + (loadingCount === 1 ? '' : 's') + '…</p>';
+  }
+  // LOAD-4: failed shows sit at the top of every segment.
+  if (failedEntries.length) {
+    html += '<p class="section-label">Couldn’t load</p><div class="card-list" id="failed-list">' +
+      failedEntries.map(function (e) { return renderFailedRow(e); }).join('') + '</div>';
+  }
+
+  var shown;
+  if (state.segment === 'watching') {
+    shown = segments.running.concat(segments.binging);
+    html += sectionHtml('Currently running shows', segments.running);
+    html += sectionHtml('Ended shows I\'m binging', segments.binging);
+  } else if (state.segment === 'waiting') {
+    shown = segments.waiting.concat(segments.suspended);
+    html += sectionHtml('Waiting for next episode or season', segments.waiting);
+    html += sectionHtml('Suspended', segments.suspended);
+  } else {
+    shown = segments[state.segment];
+    html += sectionHtml('', shown);
+  }
+  if (shown.length === 0 && !loadingCount) html += '<div class="empty">' + EMPTY_TEXT[state.segment] + '</div>';
+
+  body.innerHTML = html;
+  body.querySelectorAll('.segments button').forEach(function (b) {
+    b.onclick = function () { state.segment = b.getAttribute('data-segment'); updateListBody(); };
+  });
+  bindListBody(failedEntries.concat(shown));
+}
+
+// Wires the rows and the banner's Retry button in the list body.
+function bindListBody(entries) {
+  bindRows(entries);
+  bindNotices();
+  var retry = document.getElementById('retry-failed-btn');
+  if (retry) retry.onclick = function () { retryFailedShows(); updateListBody(); };
+}
+
+// A titled card list; omitted entirely when empty (LIST-11, LIST-14).
+function sectionHtml(label, entries) {
+  if (entries.length === 0) return '';
+  return (label ? '<p class="section-label">' + label + '</p>' : '<div style="height:12px"></div>') +
+    '<div class="card-list">' + entries.map(function (e) { return renderRow(e); }).join('') + '</div>';
+}
+
+// One show row - same content as V1 (LIST-5), plus an optional group tag
+// for search results (SRCH-4).
+function renderRow(e, tag) {
   var item = e.item, show = e.show, status = e.status;
   var platformText = item.platform ? ' <span class="platform">- ' + escapeHtml(item.platform) + '</span>' : '';
-  var titleHtml = '<p class="row-title">' + escapeHtml(show.name) + platformText + '</p>';
+  var tagHtml = tag ? '<span class="group-tag">' + escapeHtml(tag) + '</span>' : '';
+  var titleHtml = '<p class="row-title">' + escapeHtml(show.name) + platformText + tagHtml + '</p>';
 
-  var subText = '';
+  var subText;
   if (status.archived) {
     subText = 'Archived' + (item.archivedAt ? ' ' + formatDate(item.archivedAt) : '');
   } else if (status.nextEpisode) {
-    var code = formatEpisodeCode(status.nextEpisode);
-    subText = code + (status.nextEpisode.name ? ' - ' + escapeHtml(status.nextEpisode.name) : '');
-  } else if (groupKey === 'completed') {
+    subText = formatEpisodeCode(status.nextEpisode) + (status.nextEpisode.name ? ' - ' + escapeHtml(status.nextEpisode.name) : '');
+  } else if (status.group === 'completed') {
     subText = 'All episodes watched';
   } else {
     subText = 'Renewed - no date yet';
   }
 
   var right = '';
-  if (groupKey === 'available') {
+  if (status.group === 'available') {
     right = '<button class="text" id="mark-' + item.showId + '">Mark watched</button>';
-  } else if (groupKey === 'upcoming') {
+  } else if (status.group === 'upcoming') {
     right = '<span class="row-right">' + formatCountdown(status.daysUntil, status.nextEpisode.airdate) + '</span>';
   } else if (status.archived) {
     right = '<button class="text" id="reactivate-' + item.showId + '">Reactivate</button>';
   }
 
-  return '<div class="row" id="row-' + item.showId + '">' +
+  var rowClass = item.showId === state.justAddedShowId ? 'row just-added' : 'row';
+  return '<div class="' + rowClass + '" id="row-' + item.showId + '">' +
     '<div>' + titleHtml + '<p class="row-sub">' + subText + '</p></div>' +
     '<div class="row-right">' + right + '</div>' +
     '</div>';
 }
 
-function pad(n) { return n < 10 ? '0' + n : '' + n; }
+// LOAD-4: a show whose TVmaze data couldn't be loaded - stored name (or
+// TVmaze id), platform, and what tapping it does.
+var FAILED_ROW_TEXT = {
+  temporary: 'Couldn’t load — tap to retry',
+  gone: 'No longer on TVmaze — tap to delete',
+  changed: 'Episodes changed on TVmaze — tap to fix'
+};
 
-function escapeHtml(str) {
-  var div = document.createElement('div');
-  div.textContent = str == null ? '' : String(str);
-  return div.innerHTML;
+function renderFailedRow(e, tag) {
+  var item = e.item;
+  var platformText = item.platform ? ' <span class="platform">- ' + escapeHtml(item.platform) + '</span>' : '';
+  var tagHtml = tag ? '<span class="group-tag">' + escapeHtml(tag) + '</span>' : '';
+  return '<div class="row failed-row" id="row-' + item.showId + '">' +
+    '<div><p class="row-title">' + escapeHtml(e.show.name) + platformText + tagHtml + '</p>' +
+    '<p class="row-sub failed-sub">' + FAILED_ROW_TEXT[e.failure] + '</p></div>' +
+    '<div class="row-right">›</div></div>';
 }
 
-// ---------------------------------------------------------------------
-// Detail view
-// ---------------------------------------------------------------------
+function bindRows(entries) {
+  entries.forEach(function (e) {
+    var id = e.item.showId;
+    var rowEl = document.getElementById('row-' + id);
+    if (!rowEl) return;
+    rowEl.onclick = function () { openDetail(id); };
+    var markBtn = document.getElementById('mark-' + id);
+    if (markBtn) markBtn.onclick = function (ev) { ev.stopPropagation(); markWatched(id); };
+    var reactivateBtn = document.getElementById('reactivate-' + id);
+    if (reactivateBtn) reactivateBtn.onclick = function (ev) { ev.stopPropagation(); reactivateShow(id); };
+  });
+}
 
-function openDetail(showId) {
-  state.detailShowId = showId;
-  state.view = 'detail';
-  render();
+// --- Show detail (DET-1: same as V1) ----------------------------------------
+
+// LOAD-6: the screen for a show that couldn't be loaded. Temporary
+// failures offer Retry; gone shows offer Delete series (as DET-3).
+var FAILED_SCREEN_TEXT = {
+  temporary: 'This show’s details couldn’t be loaded from TVmaze right now. Your place in the show is kept.',
+  gone: 'TVmaze no longer has this show, so its episodes can’t be tracked. If it was replaced by a new listing, delete it and add the show again with Add Show.',
+  changed: 'TVmaze changed this show’s episode list, and the last episode you watched can no longer be found. To fix it, delete the show and add it again with Add Show, choosing “Season/Episode last watched”.'
+};
+
+function renderFailedDetail(item) {
+  var fs = state.failedScreen;
+  var busy = fs.busy || !!state.loading[item.showId];
+  var failure = state.failed[item.showId] || 'temporary'; // while retrying, it is no longer marked
+  var html = appHeaderHtml();
+  html += screenTitleHtml(storedShowName(item), true);
+  if (item.platform) {
+    html += '<p class="field-label">Watching on</p><p style="margin:0 0 16px; font-size:15px;">' + escapeHtml(item.platform) + '</p>';
+  }
+  html += '<p class="synopsis" id="failed-message">' + FAILED_SCREEN_TEXT[failure] + '</p>';
+  if (failure === 'changed') {
+    // LOAD-13: where they were, so they can add it back at the same place.
+    html += '<p class="field-label">Last episode you watched</p><p style="margin:0 0 16px; font-size:15px;" id="last-watched-code">' +
+      escapeHtml(item.watchedCode || 'Not recorded') + '</p>';
+  }
+  if (failure === 'gone' || failure === 'changed') {
+    html += '<button class="wide danger" id="failed-delete-btn">Delete series</button>';
+  } else {
+    html += '<button class="primary" id="failed-retry-btn"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Retrying…' : 'Retry') + '</button>';
+    if (fs.error) html += '<p class="error-text" style="margin-top:12px;">' + escapeHtml(fs.error) + '</p>';
+  }
+  root.innerHTML = html;
+  bindChrome(openList);
+  var del = document.getElementById('failed-delete-btn');
+  if (del) del.onclick = function () { removeShow(item.showId); };
+  var retry = document.getElementById('failed-retry-btn');
+  if (retry) retry.onclick = function () { retryFromFailedScreen(item.showId); };
 }
 
 function renderDetail() {
   var item = state.library.find(function (i) { return i.showId === state.detailShowId; });
   var c = state.computed[state.detailShowId];
+  if (item && !c && (state.failed[item.showId] || state.loading[item.showId])) return renderFailedDetail(item);
   if (!item || !c) { state.view = 'list'; return render(); }
 
   var status = withArchiveOverride(c.status, item.archived);
   var ep = status.nextEpisode;
 
-  var html = '';
-  html += brandHeaderHtml();
-  html += '<div class="top-bar"><button class="icon-btn" id="back-btn" aria-label="Back">&larr;</button></div>';
+  var html = appHeaderHtml();
+  html += '<div class="top-bar"><button class="icon-btn" id="back-btn" aria-label="Back" style="padding-left:0;">&larr;</button></div>';
 
   if (ep && ep.image && ep.image.medium) {
     html += '<img class="episode-image" src="' + escapeHtml(ep.image.medium) + '" alt="" />';
@@ -674,9 +2183,13 @@ function renderDetail() {
     html += '<tr><td>Seasons remaining</td><td>' + seasonsInfo.remaining + ' of ' + seasonsInfo.total + '</td></tr>';
     html += '</table>';
 
-    var summary = stripHtml(ep.summary);
-    html += '<p class="field-label" style="margin-top:16px;">Synopsis</p>';
-    html += '<p class="synopsis">' + escapeHtml(summary || 'No synopsis available.') + '</p>';
+    // DET-7: a synopsis that wasn't saved (undefined) is left out until
+    // fresh data arrives; null means TVmaze has none.
+    if (ep.summary !== undefined) {
+      var summary = stripHtml(ep.summary);
+      html += '<p class="field-label" style="margin-top:16px;">Synopsis</p>';
+      html += '<p class="synopsis">' + escapeHtml(summary || 'No synopsis available.') + '</p>';
+    }
 
     if (status.group === 'available') {
       html += '<button class="primary" id="mark-watched-btn">Mark watched</button>';
@@ -691,6 +2204,16 @@ function renderDetail() {
     html += '</table>';
   }
 
+  // DET-6: move your place back or forward one episode (not while suspended).
+  if (!status.archived && c.episodes.length) {
+    var canBack = stepWatchedEpisode(c.episodes, item.watchedEpisodeId, -1) !== undefined;
+    var canNext = stepWatchedEpisode(c.episodes, item.watchedEpisodeId, 1) !== undefined;
+    html += '<div class="step-row">' +
+      '<button id="prev-episode-btn"' + (canBack ? '' : ' disabled') + '>\u2039 Previous episode</button>' +
+      '<button id="next-episode-btn"' + (canNext ? '' : ' disabled') + '>Next episode \u203A</button></div>';
+    html += '<p class="hint" style="text-align:center;">Moves where you\u2019re up to back or forward one episode.</p>';
+  }
+
   html += '<p style="margin-top:24px; text-align:center;">';
   if (status.archived) {
     html += '<a href="#" class="text-link" id="reactivate-link">Reactivate series</a>';
@@ -698,56 +2221,362 @@ function renderDetail() {
     html += '<a href="#" class="text-link" id="end-series-link">Suspend series</a>';
   }
   html += ' &middot; <a href="#" class="remove-link" id="remove-link">Delete series</a></p>';
-  html += siteFooterHtml();
 
   root.innerHTML = html;
-  document.getElementById('back-btn').onclick = function () { state.view = 'list'; render(); };
+  bindChrome(openList);
   var markBtn = document.getElementById('mark-watched-btn');
   if (markBtn) markBtn.onclick = function () { markWatched(item.showId, true); };
-  document.getElementById('remove-link').onclick = function (ev) {
-    ev.preventDefault();
-    removeShow(item.showId);
-  };
+  var prevBtn = document.getElementById('prev-episode-btn');
+  if (prevBtn) prevBtn.onclick = function () { stepEpisode(item.showId, -1); };
+  var nextBtn = document.getElementById('next-episode-btn');
+  if (nextBtn) nextBtn.onclick = function () { stepEpisode(item.showId, 1); };
+  document.getElementById('remove-link').onclick = function (ev) { ev.preventDefault(); removeShow(item.showId); };
   var endLink = document.getElementById('end-series-link');
-  if (endLink) endLink.onclick = function (ev) {
-    ev.preventDefault();
-    endSeries(item.showId);
-  };
+  if (endLink) endLink.onclick = function (ev) { ev.preventDefault(); endSeries(item.showId); };
   var reactivateLink = document.getElementById('reactivate-link');
-  if (reactivateLink) reactivateLink.onclick = function (ev) {
-    ev.preventDefault();
-    reactivateShow(item.showId);
+  if (reactivateLink) reactivateLink.onclick = function (ev) { ev.preventDefault(); reactivateShow(item.showId); };
+}
+
+// --- Add Show (ADD: V1 form, auto placement) --------------------------------
+
+function freshAddFlow() {
+  return { query: '', results: [], selected: null, platform: '', progress: 'caughtup', season: '', episode: '', error: '', searchStatus: 'idle', searchError: '', busy: false };
+}
+
+// "In Watching" etc. for a search result already in the library (ADD-6).
+function libraryLabelFor(showId) {
+  if (!state.library.some(function (i) { return i.showId === showId; })) return '';
+  var entry = currentEntries().find(function (e) { return e.item.showId === showId; });
+  if (!entry) return 'In your list';
+  var label = groupTagLabel(entry.status);
+  return label === 'Suspended' ? 'Suspended' : 'In ' + label;
+}
+
+function searchResultsHtml() {
+  var af = state.addFlow;
+  if (af.searchStatus === 'error') {
+    return '<p class="error-text" style="margin-top:10px;">' + escapeHtml(af.searchError) + '</p>';
+  }
+  if (af.searchStatus === 'empty') {
+    return '<p class="hint" style="margin-top:10px;">No shows found for "' + escapeHtml(af.query) + '".</p>';
+  }
+  if (af.results.length === 0) return '';
+
+  var html = '<div style="margin-top:10px;">';
+  af.results.forEach(function (r) {
+    var s = r.show;
+    var inLibrary = libraryLabelFor(s.id);
+    var selected = af.selected && af.selected.id === s.id;
+    var year = s.premiered ? s.premiered.slice(0, 4) : '';
+    var network = (s.network && s.network.name) || (s.webChannel && s.webChannel.name) || '';
+    html += '<div class="search-result' + (selected ? ' selected' : '') + (inLibrary ? ' in-library' : '') + '" data-id="' + s.id + '">';
+    html += s.image ? '<img src="' + escapeHtml(s.image.medium) + '" alt="" />' : '<div style="width:36px;height:50px;flex-shrink:0;"></div>';
+    html += '<div><p class="search-result-name">' + escapeHtml(s.name) + (inLibrary ? '<span class="group-tag">' + escapeHtml(inLibrary) + '</span>' : '') + '</p>';
+    html += '<p class="search-result-meta">' + escapeHtml([year, network].filter(Boolean).join(', ')) + '</p></div>';
+    html += '</div>';
+  });
+  return html + '</div>';
+}
+
+function bindSearchResultClicks() {
+  state.addFlow.results.forEach(function (r) {
+    var node = document.querySelector('.search-result[data-id="' + r.show.id + '"]');
+    if (!node || libraryLabelFor(r.show.id)) return;
+    node.onclick = function () { state.addFlow.selected = r.show; renderAddForm(); updateSearchResults(); };
+  });
+}
+
+// Updates only the results under the search input. Replacing the input
+// while typing makes iOS Safari drop focus (V1 lesson, kept).
+function updateSearchResults() {
+  var container = document.getElementById('search-results-container');
+  if (!container) return;
+  container.innerHTML = searchResultsHtml();
+  bindSearchResultClicks();
+}
+
+function renderAdd() {
+  var af = state.addFlow;
+  var html = appHeaderHtml();
+  html += screenTitleHtml('Add show', false);
+  html += '<p class="field-label">Search</p>';
+  html += '<input type="text" id="search-input" placeholder="Show title" value="' + escapeHtml(af.query) + '" />';
+  html += '<div id="search-results-container">' + searchResultsHtml() + '</div>';
+  html += '<div id="add-form"></div>';
+  root.innerHTML = html;
+  bindChrome();
+
+  var searchInput = document.getElementById('search-input');
+  var searchTimer = null;
+  var searchSeq = 0; // V3 fix 5: only the answer to the latest query is used
+  searchInput.oninput = function (e) {
+    af.query = e.target.value;
+    clearTimeout(searchTimer);
+    var seq = ++searchSeq;
+    searchTimer = setTimeout(function () {
+      if (af.query.trim().length < 2) {
+        af.results = [];
+        af.searchStatus = 'idle';
+        updateSearchResults();
+        return;
+      }
+      var isCurrent = function () { return seq === searchSeq && state.addFlow === af; };
+      searchShows(af.query).then(function (results) {
+        if (!isCurrent()) return;
+        af.results = results.slice(0, 8);
+        af.searchStatus = af.results.length === 0 ? 'empty' : 'results';
+        updateSearchResults();
+      }).catch(function (err) {
+        if (!isCurrent()) return;
+        af.results = [];
+        af.searchStatus = 'error';
+        af.searchError = searchErrorText(err); // ADD-10
+        updateSearchResults();
+      });
+    }, 350);
+  };
+  bindSearchResultClicks();
+  renderAddForm();
+}
+
+// ADD-8 choices, in the order shown. Caught Up is the default (freshAddFlow).
+var PROGRESS_CHOICES = [
+  { value: 'starting', label: 'Starting' },
+  { value: 'lastwatched', label: 'Season/Episode last watched' },
+  { value: 'caughtup', label: 'Caught Up' }
+];
+
+// Platform (required, ADD-7), "Where are you up to?" (ADD-8) and the Add
+// button for the selected result. Season/Episode fields show only for that choice.
+function renderAddForm() {
+  var af = state.addFlow;
+  var form = document.getElementById('add-form');
+  if (!form) return;
+  if (!af.selected) { form.innerHTML = ''; return; }
+  var html = '<div class="field" style="margin-top:16px;">';
+  html += '<p class="field-label">Watching on (required)</p>';
+  html += '<input type="text" id="platform-input" placeholder="e.g. Hulu, Netflix" value="' + escapeHtml(af.platform) + '" />';
+  html += '</div>';
+  html += '<p class="field-label">Where are you up to?</p><div class="field">';
+  PROGRESS_CHOICES.forEach(function (c) {
+    html += '<label class="progress-choice"><input type="radio" name="progress" value="' + c.value + '"' + (af.progress === c.value ? ' checked' : '') + ' /><span>' + c.label + '</span></label>';
+    // Season/Episode sit directly under their own choice, only when it's picked.
+    if (c.value === 'lastwatched' && af.progress === 'lastwatched') {
+      html += '<div class="field-row partway-fields">';
+      html += '<div class="field"><p class="hint" style="margin:0 0 4px;">Season</p><input type="number" id="season-input" min="0" value="' + escapeHtml(af.season) + '" /></div>';
+      html += '<div class="field"><p class="hint" style="margin:0 0 4px;">Episode</p><input type="number" id="episode-input" min="0" value="' + escapeHtml(af.episode) + '" /></div>';
+      html += '</div>';
+    }
+  });
+  html += '</div>';
+  if (af.error) html += '<p class="error-text" id="add-error" style="margin-bottom:10px;">' + escapeHtml(af.error) + '</p>';
+  html += '<button class="primary" id="submit-add-btn"' + (af.busy ? ' disabled' : '') + '>' + (af.busy ? 'Adding…' : 'Add show') + '</button>';
+  form.innerHTML = html;
+
+  document.getElementById('platform-input').oninput = function (e) { af.platform = e.target.value; clearAddError(); };
+  form.querySelectorAll('input[name="progress"]').forEach(function (r) {
+    r.onchange = function () { af.progress = r.value; af.error = ''; renderAddForm(); };
+  });
+  var season = document.getElementById('season-input');
+  if (season) season.oninput = function (e) { af.season = e.target.value; clearAddError(); };
+  var episode = document.getElementById('episode-input');
+  if (episode) episode.oninput = function (e) { af.episode = e.target.value; clearAddError(); };
+  document.getElementById('submit-add-btn').onclick = submitAddShow;
+}
+
+// Removes the add-form error once the user starts fixing it, without
+// re-rendering (that would replace the input and drop focus on iOS).
+function clearAddError() {
+  state.addFlow.error = '';
+  var el = document.getElementById('add-error');
+  if (el) el.parentNode.removeChild(el);
+}
+
+// Checks the add form; returns an error message, or '' when it can be added.
+function addFormError(af) {
+  if (state.library.some(function (i) { return i.showId === af.selected.id; })) return 'That show is already in your library.';
+  if (!af.platform.trim()) return 'Enter where you’re watching it.';
+  if (af.progress === 'lastwatched' && (af.season === '' || af.episode === '')) return 'Enter the season and episode you last watched.';
+  return '';
+}
+
+function submitAddShow() {
+  var af = state.addFlow;
+  af.error = addFormError(af);
+  if (af.error) { renderAddForm(); return; }
+
+  var newItem = { showId: af.selected.id, name: af.selected.name, platform: af.platform.trim(), watchedEpisodeId: null };
+  if (af.progress === 'caughtup') newItem.pendingCaughtUp = true;
+  if (af.progress === 'lastwatched') newItem.pendingSeasonNumber = { season: parseInt(af.season, 10), number: parseInt(af.episode, 10) };
+  var name = af.selected.name;
+
+  state.library.push(newItem);
+  saveLibrary(state.library);
+  af.busy = true;
+  renderAddForm();
+
+  // ADD-3/ADD-5: place by computed status, show that segment, highlight the row.
+  refreshComputedFor([newItem], { isNewAddition: true }).then(function () {
+    var c = state.computed[newItem.showId];
+    state.listQuery = '';
+    state.view = 'list';
+    if (c) {
+      state.segment = displaySegment(withArchiveOverride(c.status, newItem.archived));
+      state.justAddedShowId = newItem.showId;
+      render();
+      showToast(name + ' added to ' + SEGMENT_LABELS[state.segment]);
+      clearTimeout(justAddedTimer);
+      justAddedTimer = setTimeout(clearJustAdded, CONFIRM_MS);
+    } else {
+      render();
+      showToast(name + ' was added, but its episode details couldn’t be loaded.');
+    }
+  });
+}
+
+var justAddedTimer = null;
+
+// Ends the ADD-5 row highlight without redrawing the screen.
+function clearJustAdded() {
+  var row = document.getElementById('row-' + state.justAddedShowId);
+  if (row) row.classList.remove('just-added');
+  state.justAddedShowId = null;
+}
+
+// --- Settings (SET-1) ---------------------------------------------------------
+
+function syncStatusLine() {
+  if (!isConnected()) return 'Off · Set up sync to use your list on all your devices';
+  if (sync.status === 'synced') return 'Synced ' + formatSyncTime(sync.settings && sync.settings.lastSyncedAt, Date.now());
+  if (sync.status === 'syncing') return 'Syncing…';
+  if (sync.status === 'offline') return 'Offline';
+  return 'Sync error';
+}
+
+function renderSettings() {
+  var html = appHeaderHtml();
+  html += screenTitleHtml('Settings', false);
+  html += '<div class="card-list">';
+  html += '<button class="settings-row" id="settings-sync"><p class="row-title">Sync</p><p class="row-sub">' + escapeHtml(syncStatusLine()) + '</p></button>';
+  html += '<button class="settings-row" id="settings-backup"><p class="row-title">Backup &amp; restore</p></button>';
+  html += '<a class="settings-row" href="../guide/"><p class="row-title">Guide</p></a>';
+  html += '<a class="settings-row" href="../changelog/"><p class="row-title">Changelog</p></a>';
+  html += '</div>';
+  root.innerHTML = html;
+  bindChrome();
+  document.getElementById('settings-sync').onclick = openSync;
+  document.getElementById('settings-backup').onclick = openBackupFlow;
+}
+
+// --- Settings › Sync (SET-3, SYN-6, SYN-8, GST-10, mockup 5.12) ---------------
+
+function renderSync() {
+  if (!isConnected()) return renderSyncSetup();
+  var ui = state.syncUi;
+  var s = sync.settings;
+  var html = appHeaderHtml();
+  html += screenTitleHtml('Sync', true);
+
+  html += '<p class="status-line">' + (sync.status === 'synced' ? '✓ Connected' : escapeHtml(SYNC_LABELS[sync.status])) + '</p>';
+  html += '<p class="row-sub" style="margin-bottom:4px;">Gist ' + escapeHtml(s.gistId.slice(0, 8)) + '…</p>';
+  html += '<p class="hint" style="margin-bottom:16px;">Last synced: ' + escapeHtml(formatSyncTime(s.lastSyncedAt, Date.now())) + '</p>';
+  if (sync.errorCode) {
+    var retryText = sync.retryAt ? new Date(sync.retryAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+    html += '<p class="error-text" id="sync-error-text" style="margin-bottom:16px;">' + escapeHtml(describeSyncError(sync.errorCode === 'scope' ? 'token' : sync.errorCode, retryText)) + '</p>';
+  }
+  if (ui.message) html += '<p class="hint" style="margin-bottom:12px;">' + escapeHtml(ui.message) + '</p>';
+
+  if (sync.errorCode === 'notfound') {
+    html += '<button class="wide" id="recreate-btn"' + (ui.busy ? ' disabled' : '') + '>Recreate gist</button>';
+  }
+  html += '<button class="wide" id="sync-now-btn"' + (ui.busy ? ' disabled' : '') + '>Sync now</button>';
+
+  if (ui.changingToken) {
+    html += '<div class="field" style="margin-top:8px;"><p class="field-label">New token (classic, gist scope)</p>' +
+      '<input type="password" id="new-token-input" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + escapeHtml(ui.token) + '" /></div>';
+    html += '<div class="field-row"><button class="wide" id="save-token-btn"' + (ui.busy ? ' disabled' : '') + '>' + (ui.busy ? 'Checking…' : 'Save token') + '</button>' +
+      '<button class="wide" id="cancel-token-btn">Cancel</button></div>';
+  } else {
+    html += '<button class="wide" id="change-token-btn">Change token</button>';
+  }
+  html += '<button class="wide danger" id="disconnect-btn" style="margin-top:16px;">Turn off sync on this device</button>';
+  html += '<p class="hint">Removes your token from this device. Your list stays on this device and in your GitHub gist.</p>';
+
+  root.innerHTML = html;
+  bindChrome(openSettings);
+  document.getElementById('sync-now-btn').onclick = function () { ui.message = ''; syncNow(); };
+  var recreate = document.getElementById('recreate-btn');
+  if (recreate) recreate.onclick = recreateGist;
+  var change = document.getElementById('change-token-btn');
+  if (change) change.onclick = function () { ui.changingToken = true; ui.token = ''; ui.message = ''; renderSync(); };
+  var tokenInput = document.getElementById('new-token-input');
+  if (tokenInput) tokenInput.oninput = function (e) { ui.token = e.target.value; };
+  var save = document.getElementById('save-token-btn');
+  if (save) save.onclick = saveNewToken;
+  var cancel = document.getElementById('cancel-token-btn');
+  if (cancel) cancel.onclick = function () { ui.changingToken = false; ui.token = ''; renderSync(); };
+  document.getElementById('disconnect-btn').onclick = function () {
+    var ok = window.confirm('Turn off sync on this device?\n\nYour token is removed from this device. Your list stays on this device and in your GitHub gist; changes made here are no longer synced.');
+    if (ok) disconnect();
   };
 }
 
-function formatDate(airdate) {
-  var d = new Date(airdate + 'T00:00:00');
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+// Change token (SYN-8): the new token must reach the same gist.
+function saveNewToken() {
+  var ui = state.syncUi;
+  var token = ui.token.trim();
+  if (!token) return;
+  ui.busy = true; ui.message = '';
+  renderSync();
+  checkToken(token)
+    .then(function () { return readGist(token, sync.settings.gistId); })
+    .then(function () {
+      sync.settings.token = token;
+      saveSyncSettings(sync.settings);
+      sync.errorCode = '';
+      ui.busy = false; ui.changingToken = false; ui.token = '';
+      ui.message = 'Token updated.';
+      syncNow();
+      renderSync();
+    })
+    .catch(function (err) {
+      ui.busy = false;
+      ui.message = err && err.code === 'notfound'
+        ? 'This token can’t reach your My Shows gist. Use a token from the same GitHub account.'
+        : setupErrorText(err);
+      renderSync();
+    });
 }
 
-// ---------------------------------------------------------------------
-// Backup / restore
-//
-// iOS does not guarantee localStorage survives indefinitely for
-// home-screen web apps (it can be cleared under storage pressure, after
-// restarts, or after periods of inactivity). This gives the user a way to
-// manually save and restore their data outside of localStorage entirely.
-// ---------------------------------------------------------------------
-
-function openBackupFlow() {
-  state.view = 'backup';
-  render();
+// GST-10: make a new gist from the list on this device.
+function recreateGist() {
+  var ui = state.syncUi;
+  var s = sync.settings;
+  ui.busy = true;
+  renderSync();
+  var updatedAt = nextTimestamp(Date.now(), s.lastLocalChangeAt);
+  var payload = wrapPayload(state.library, updatedAt);
+  enqueue(function () {
+    return createGist(s.token, payload).then(function (gistId) {
+      s.gistId = gistId;
+      s.lastLocalChangeAt = updatedAt;
+      s.lastSyncedAt = updatedAt;
+      saveSyncSettings(s);
+      ui.busy = false;
+      ui.message = 'A new gist was created from the list on this device.';
+      setSyncStatus('synced');
+    }).catch(function (err) {
+      ui.busy = false;
+      handleSyncFailure(err);
+    });
+  });
 }
 
-// Validates that parsed JSON looks like a library array (used by both file
-// restore and any other restore path, so validation logic lives in one place).
-function isValidLibraryData(parsed) {
-  if (!Array.isArray(parsed)) return false;
-  return parsed.every(function (item) { return item && typeof item.showId === 'number'; });
-}
+// --- Backup & restore (SET-2, DATA-7) -------------------------------------------
 
 function downloadBackupFile() {
-  var data = JSON.stringify(state.library, null, 2);
+  var updatedAt = (sync.settings && sync.settings.lastLocalChangeAt) || nextTimestamp(Date.now(), null);
+  var data = JSON.stringify(wrapPayload(state.library, updatedAt), null, 2);
   var blob = new Blob([data], { type: 'application/json' });
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
@@ -759,33 +2588,27 @@ function downloadBackupFile() {
   setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
 }
 
-function applyRestoredLibrary(parsed) {
-  state.library = parsed;
-  state.computed = {};
-  saveLibrary(state.library);
-  refreshComputedFor(state.library).then(function () {
-    state.view = 'list';
-    render();
-  });
-}
-
 function handleRestoreFile(file) {
   var statusEl = document.getElementById('restore-status');
   var reader = new FileReader();
   reader.onload = function () {
-    var parsed;
-    try {
-      parsed = JSON.parse(reader.result);
-    } catch (e) {
-      statusEl.innerHTML = '<p class="error-text">That file does not look like a valid backup.</p>';
+    var result = parsePayloadText(reader.result);
+    if (!result.ok && result.reason === 'v1') { importV1Backup(result.items, statusEl); return; }
+    if (!result.ok) {
+      statusEl.innerHTML = '<p class="error-text">That file does not look like a valid My Shows backup.</p>';
       return;
     }
-    if (!isValidLibraryData(parsed)) {
-      statusEl.innerHTML = '<p class="error-text">That file does not look like a valid backup.</p>';
-      return;
-    }
+    var ok = window.confirm('Replace your list with this backup?\n\nEvery show currently in My Shows will be replaced by the ' +
+      result.payload.library.length + ' show(s) in the file' + everywhereText() + '. This can’t be undone.');
+    if (!ok) return;
     statusEl.innerHTML = '';
-    applyRestoredLibrary(parsed);
+    state.library = result.payload.library;
+    state.computed = {};
+    state.failed = {};
+    saveLibrary(state.library);
+    state.view = 'list';
+    render();
+    refreshComputedFor(state.library);
   };
   reader.onerror = function () {
     statusEl.innerHTML = '<p class="error-text">Could not read that file.</p>';
@@ -793,30 +2616,89 @@ function handleRestoreFile(file) {
   reader.readAsText(file);
 }
 
+// ", on all your devices once it syncs" while sync is on.
+function everywhereText() {
+  return isConnected() ? ', on all your devices once it syncs' : '';
+}
+
+// SET-4: a V1 backup replaces the whole list after confirmation, the same
+// as a V2 restore. V3: converted with the first-run import's rules; only
+// damaged entries are left out, and listed afterwards.
+function importV1Backup(items, statusEl) {
+  var converted = convertV1Library(items);
+  var split = { importable: converted.library, skipped: converted.skipped };
+  if (split.importable.length === 0 && split.skipped.length === 0) {
+    statusEl.innerHTML = '<p class="error-text">That V1 backup has no shows in it.</p>';
+    return;
+  }
+  var message = state.library.length === 0
+    ? 'Import ' + split.importable.length + ' show(s) from your My Shows V1 backup?'
+    : 'Replace your list with this My Shows V1 backup?\n\nEvery show currently in My Shows will be replaced by the ' +
+      split.importable.length + ' show(s) that can be imported' + everywhereText() + '. This can\u2019t be undone.';
+  if (split.skipped.length) message += '\n\n' + split.skipped.length + ' show(s) can\u2019t be imported. They\u2019ll be listed next, with the reason, so you can add them again.';
+  if (!window.confirm(message)) return;
+
+  state.library = split.importable;
+  state.computed = {};
+  state.failed = {};
+  saveLibrary(state.library);
+  state.view = 'loading';
+  render();
+  var names = Promise.all(split.skipped.map(function (s) {
+    return s.showId === null ? Promise.resolve(null) : fetchShowName(s.showId);
+  }));
+  Promise.all([refreshComputedFor(state.library), names]).then(function (results) {
+    state.importReport = {
+      imported: split.importable.length,
+      skipped: split.skipped.map(function (s, i) {
+        var name = results[1][i] || (s.showId === null ? 'Unknown show' : 'TVmaze show #' + s.showId);
+        return { name: name, reason: V1_SKIP_REASONS[s.reason] };
+      })
+    };
+    state.view = 'importreport';
+    render();
+  });
+}
+
+// SET-4 result: what was imported and which shows to add again, and why.
+function renderImportReport() {
+  var r = state.importReport;
+  var html = appHeaderHtml();
+  html += screenTitleHtml('V1 import', false);
+  html += '<p class="status-line">\u2713 ' + r.imported + ' show' + (r.imported === 1 ? '' : 's') + ' imported.</p>';
+  if (r.skipped.length) {
+    html += '<p class="field-label" style="margin-top:16px;">Not imported \u2014 add these again with Add Show</p>';
+    html += '<div class="card-list" id="skipped-list">';
+    r.skipped.forEach(function (s) {
+      html += '<div class="row" style="cursor:default;"><div><p class="row-title">' + escapeHtml(s.name) + '</p>' +
+        '<p class="hint" style="margin:3px 0 0;">' + escapeHtml(s.reason) + '</p></div></div>';
+    });
+    html += '</div>';
+  }
+  html += '<button class="primary" id="report-done-btn" style="margin-top:20px;">Go to my shows</button>';
+  root.innerHTML = html;
+  bindChrome();
+  document.getElementById('report-done-btn').onclick = function () { state.importReport = null; openList(); };
+}
+
 function renderBackup() {
-  var html = '';
-  html += brandHeaderHtml();
-  html += '<div class="top-bar"><button class="icon-btn" id="back-btn" aria-label="Back">&larr;</button><h1 style="margin:0;">Backup &amp; restore</h1><span></span></div>';
-
+  var html = appHeaderHtml();
+  html += screenTitleHtml('Backup & restore', true);
   html += '<p class="field-label">Backup</p>';
-  html += '<p class="hint" style="margin-bottom:8px;">Save a backup file to this device (e.g. to Files, or iCloud Drive if you want it to sync). If your list ever disappears, restore it from that file below.</p>';
+  html += '<p class="hint" style="margin-bottom:8px;">' + (isConnected()
+    ? 'Your list is already kept in your GitHub gist. A backup file is an extra copy you control.'
+    : 'Your list is kept on this device only. A backup file is a copy you control: keep it somewhere safe.') + '</p>';
   html += '<button id="download-backup-btn" style="width:100%;">Download backup file</button>';
-
   html += '<p class="field-label" style="margin-top:28px;">Restore</p>';
-  html += '<p class="hint" style="margin-bottom:8px;">Pick a previously saved backup file.</p>';
+  html += '<p class="hint" style="margin-bottom:8px;">Pick a previously saved My Shows backup file, from any version.</p>';
   html += '<input type="file" id="restore-file-input" accept="application/json,.json" style="display:none;" />';
   html += '<button id="restore-file-btn" style="width:100%;">Choose backup file</button>';
   html += '<div id="restore-status"></div>';
-  html += '<p class="hint" style="margin-top:8px;">Restoring replaces your current list on this device with the one in the file.</p>';
-  html += siteFooterHtml();
-
+  html += '<p class="hint" style="margin-top:8px;">Restoring replaces your whole list' + (isConnected() ? ', on every device once it syncs.' : ' on this device.') + '</p>';
   root.innerHTML = html;
-
-  document.getElementById('back-btn').onclick = function () { state.view = 'list'; render(); };
+  bindChrome(openSettings);
   document.getElementById('download-backup-btn').onclick = downloadBackupFile;
-  document.getElementById('restore-file-btn').onclick = function () {
-    document.getElementById('restore-file-input').click();
-  };
+  document.getElementById('restore-file-btn').onclick = function () { document.getElementById('restore-file-input').click(); };
   document.getElementById('restore-file-input').onchange = function (e) {
     var file = e.target.files && e.target.files[0];
     if (file) handleRestoreFile(file);
@@ -824,221 +2706,82 @@ function renderBackup() {
 }
 
 // ---------------------------------------------------------------------
-// Add-show flow
+// 8. Actions, data refresh, event wiring and init()
 // ---------------------------------------------------------------------
 
-function openAddFlow() {
-  state.addFlow = { query: '', results: [], selected: null, platform: '', season: '', episode: '', error: '', searchStatus: 'idle', searchError: '' };
-  state.view = 'add';
+function openList() { state.view = 'list'; render(); }
+function openSettings() { state.view = 'settings'; render(); }
+function openBackupFlow() { state.view = 'backup'; render(); }
+function openSync() {
+  state.syncUi = { changingToken: false, token: '', busy: false, message: '' };
+  if (!state.setup.busy) state.setup = freshSetupState();
+  state.view = 'sync';
+  render();
+}
+function openAddFlow() { state.addFlow = freshAddFlow(); state.view = 'add'; render(); }
+function openDetail(showId) {
+  state.detailShowId = showId;
+  state.failedScreen = { busy: false, error: '' };
+  state.view = 'detail';
   render();
 }
 
-function searchResultsHtml() {
-  var af = state.addFlow;
-
-  if (af.searchStatus === 'error') {
-    return '<p class="error-text" style="margin-top:10px;">Search failed: ' + escapeHtml(af.searchError) + '</p>';
-  }
-  if (af.searchStatus === 'empty') {
-    return '<p class="hint" style="margin-top:10px;">No shows found for "' + escapeHtml(af.query) + '".</p>';
-  }
-  if (af.results.length === 0) return '';
-
-  var html = '<div style="margin-top:10px;">';
-  af.results.forEach(function (r) {
-    var s = r.show;
-    var selected = af.selected && af.selected.id === s.id;
-    var year = s.premiered ? s.premiered.slice(0, 4) : '';
-    var network = (s.network && s.network.name) || (s.webChannel && s.webChannel.name) || '';
-    html += '<div class="search-result' + (selected ? ' selected' : '') + '" data-id="' + s.id + '">';
-    html += s.image ? '<img src="' + s.image.medium + '" alt="" />' : '<div style="width:36px;height:50px;flex-shrink:0;"></div>';
-    html += '<div><p class="search-result-name">' + escapeHtml(s.name) + '</p>';
-    html += '<p class="search-result-meta">' + escapeHtml([year, network].filter(Boolean).join(', ')) + '</p></div>';
-    html += '</div>';
-  });
-  html += '</div>';
-  return html;
-}
-
-function bindSearchResultClicks() {
-  state.addFlow.results.forEach(function (r) {
-    var node = document.querySelector('.search-result[data-id="' + r.show.id + '"]');
-    if (node) node.onclick = function () { state.addFlow.selected = r.show; render(); };
-  });
-}
-
-// Updates only the results list below the search input, leaving the input
-// element itself untouched. Replacing the whole screen (including the input)
-// on every keystroke's results caused iOS Safari to drop focus and dismiss
-// the keyboard mid-typing; this keeps the same input DOM node alive.
-function updateSearchResults() {
-  var container = document.getElementById('search-results-container');
-  if (!container) return;
-  container.innerHTML = searchResultsHtml();
-  bindSearchResultClicks();
-}
-
-function renderAdd() {
-  var af = state.addFlow;
-  var html = '';
-  html += brandHeaderHtml();
-  html += '<div class="top-bar"><button class="icon-btn" id="close-btn" aria-label="Close">&times;</button><h1 style="margin:0;">Add show</h1><span></span></div>';
-
-  html += '<p class="field-label">Search</p>';
-  html += '<input type="text" id="search-input" placeholder="Show title" value="' + escapeHtml(af.query) + '" />';
-  html += '<div id="search-results-container">' + searchResultsHtml() + '</div>';
-
-  if (af.selected) {
-    html += '<div class="field" style="margin-top:16px;">';
-    html += '<p class="field-label">Watching on</p>';
-    html += '<input type="text" id="platform-input" placeholder="Hulu" value="' + escapeHtml(af.platform) + '" />';
-    html += '</div>';
-
-    html += '<p class="field-label">Last episode watched</p>';
-    html += '<div class="field-row">';
-    html += '<div class="field"><p class="hint" style="margin:0 0 4px;">Season</p><input type="number" id="season-input" min="0" value="' + escapeHtml(af.season) + '" /></div>';
-    html += '<div class="field"><p class="hint" style="margin:0 0 4px;">Episode</p><input type="number" id="episode-input" min="0" value="' + escapeHtml(af.episode) + '" /></div>';
-    html += '</div>';
-    html += '<p class="hint" style="margin-bottom:16px;">Leave blank if you have not started.</p>';
-
-    if (af.error) html += '<p class="error-text">' + escapeHtml(af.error) + '</p>';
-
-    html += '<button class="primary" id="submit-add-btn">Add show</button>';
-  }
-
-  html += siteFooterHtml();
-
-  root.innerHTML = html;
-
-  document.getElementById('close-btn').onclick = function () { state.view = 'list'; render(); };
-
-  var searchInput = document.getElementById('search-input');
-  var searchTimer = null;
-  searchInput.oninput = function (e) {
-    af.query = e.target.value;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(function () {
-      if (af.query.trim().length < 2) {
-        af.results = [];
-        af.searchStatus = 'idle';
-        updateSearchResults();
-        return;
-      }
-      searchShows(af.query).then(function (results) {
-        af.results = results.slice(0, 8);
-        af.searchStatus = af.results.length === 0 ? 'empty' : 'results';
-        updateSearchResults();
-      }).catch(function (err) {
-        af.results = [];
-        af.searchStatus = 'error';
-        af.searchError = (err && err.message) ? err.message : String(err);
-        updateSearchResults();
-      });
-    }, 350);
-  };
-
-  bindSearchResultClicks();
-
-  if (af.selected) {
-    document.getElementById('platform-input').oninput = function (e) { af.platform = e.target.value; };
-    document.getElementById('season-input').oninput = function (e) { af.season = e.target.value; };
-    document.getElementById('episode-input').oninput = function (e) { af.episode = e.target.value; };
-    document.getElementById('submit-add-btn').onclick = submitAddShow;
-  }
-}
-
-function submitAddShow() {
-  var af = state.addFlow;
-  af.error = '';
-
-  var already = state.library.some(function (i) { return i.showId === af.selected.id; });
-  if (already) {
-    af.error = 'That show is already in your library.';
-    render();
-    return;
-  }
-
-  var hasSeason = af.season !== '' && af.season != null;
-  var hasEpisode = af.episode !== '' && af.episode != null;
-  if (hasSeason !== hasEpisode) {
-    af.error = 'Enter both season and episode, or leave both blank.';
-    render();
-    return;
-  }
-
-  var pendingSeasonNumber = null;
-  if (hasSeason && hasEpisode) {
-    pendingSeasonNumber = { season: parseInt(af.season, 10), number: parseInt(af.episode, 10) };
-  }
-
-  var newItem = {
-    showId: af.selected.id,
-    platform: af.platform.trim(),
-    watchedEpisodeId: null,
-    pendingSeasonNumber: pendingSeasonNumber
-  };
-
-  state.library.push(newItem);
-  saveLibrary(state.library);
-  state.view = 'list';
-  refreshComputedFor([newItem], { isNewAddition: true }).then(render);
-  render(); // optimistic render while episode data loads
-}
-
-// ---------------------------------------------------------------------
-// Actions
-// ---------------------------------------------------------------------
+function findItem(showId) { return state.library.find(function (i) { return i.showId === showId; }); }
 
 function markWatched(showId, fromDetail) {
-  var item = state.library.find(function (i) { return i.showId === showId; });
+  var item = findItem(showId);
   var c = state.computed[showId];
   if (!item || !c || !c.status.nextEpisode) return;
 
   item.watchedEpisodeId = c.status.nextEpisode.id;
   c.status = computeShowStatus(c.show, c.episodes, item.watchedEpisodeId);
-
-  // If the show is still "available now" (the next-next episode has also
-  // already aired), send it to the bottom of that group rather than letting
-  // it sit at the top indefinitely while other shows wait behind it.
-  if (c.status.group === 'available') {
-    item.availableOrder = nextBottomAvailableOrder(state.library);
-  }
+  // Still available afterwards: move to the bottom of Watching (V1 rule).
+  if (c.status.group === 'available') item.availableOrder = nextBottomAvailableOrder(state.library);
+  rememberWatchedCode(item, c.episodes);
   saveLibrary(state.library);
+  saveComputedShowData(showId);
 
-  if (fromDetail) {
-    if (c.status.nextEpisode) {
-      render(); // stay on detail, now showing the following episode
-    } else {
-      state.view = 'list';
-      render();
-    }
-  } else {
-    render();
-  }
+  if (fromDetail && !c.status.nextEpisode) state.view = 'list';
+  render();
 }
 
+// DET-6: move the user's place one episode back or forward, stay on the
+// detail screen, and confirm where they are now.
+function stepEpisode(showId, direction) {
+  var item = findItem(showId);
+  var c = state.computed[showId];
+  if (!item || !c || item.archived) return;
+  var newId = stepWatchedEpisode(c.episodes, item.watchedEpisodeId, direction);
+  if (newId === undefined) return;
+  item.watchedEpisodeId = newId;
+  c.status = computeShowStatus(c.show, c.episodes, item.watchedEpisodeId);
+  rememberWatchedCode(item, c.episodes);
+  saveLibrary(state.library);
+  saveComputedShowData(showId);
+  render();
+  var ep = c.status.nextEpisode;
+  showToast(ep ? 'Now up to ' + formatEpisodeCode(ep) + (ep.name ? ' - ' + ep.name : '')
+               : 'Caught up on ' + c.show.name);
+}
+
+// DET-3: immediate and permanent, as in V1.
 function removeShow(showId) {
   state.library = state.library.filter(function (i) { return i.showId !== showId; });
   delete state.computed[showId];
+  delete state.failed[showId];
+  removeShowData(showId); // LOAD-17
   saveLibrary(state.library);
   state.view = 'list';
   render();
 }
 
-// Manually ends (archives) a show without deleting it. The show's watch
-// progress and episode data are left untouched - only the archived flag
-// changes - so reactivating later picks up exactly where things left off.
-// A snapshot of "where things stood" is captured at archive time (last
-// watched episode, episodes/seasons remaining, and today's date), since
-// once archived the show no longer tracks a live "next episode" to derive
-// this from.
+// Suspend (DET-2): flag + frozen snapshot; progress is untouched.
 function endSeries(showId) {
-  var item = state.library.find(function (i) { return i.showId === showId; });
+  var item = findItem(showId);
   var c = state.computed[showId];
   if (!item || !c) return;
-
   item.archived = true;
-  item.archivedAt = new Date().toISOString().slice(0, 10);
+  item.archivedAt = localDateString(new Date()); // DATE-1
   item.archivedSnapshot = buildArchiveSnapshot(c.episodes, item.watchedEpisodeId, c.status.nextEpisode);
   saveLibrary(state.library);
   state.view = 'list';
@@ -1046,7 +2789,7 @@ function endSeries(showId) {
 }
 
 function reactivateShow(showId) {
-  var item = state.library.find(function (i) { return i.showId === showId; });
+  var item = findItem(showId);
   if (!item) return;
   item.archived = false;
   delete item.archivedAt;
@@ -1055,58 +2798,271 @@ function reactivateShow(showId) {
   render();
 }
 
-// ---------------------------------------------------------------------
-// Data refresh
-// ---------------------------------------------------------------------
+// LOAD-17: saves the trimmed copy of a show's data in state.computed,
+// with the synopsis of its current next episode.
+function saveComputedShowData(showId) {
+  var c = state.computed[showId];
+  if (!c) return;
+  var next = c.status.nextEpisode;
+  saveShowData(showId, trimShowData(c.show, c.episodes, next ? next.id : null, c.loadedAt));
+}
 
+// LOAD-18: fills state.computed from saved data, so the list is drawn
+// complete at startup. Skipped for a show still resolving an Add choice
+// (ADD-8) or whose last-watched episode isn't in the saved list: that may
+// be newer progress from another device, and LOAD-12 is only decided on
+// fresh data. Those load from TVmaze as before.
+function useSavedShowData(library) {
+  library.forEach(function (item) {
+    if (item.pendingSeasonNumber || item.pendingCaughtUp) return;
+    var saved = loadShowData(item.showId);
+    if (!saved || progressLost(saved.episodes, item.watchedEpisodeId)) return;
+    state.computed[item.showId] = {
+      show: saved.show,
+      episodes: saved.episodes,
+      status: computeShowStatus(saved.show, saved.episodes, item.watchedEpisodeId),
+      loadedAt: saved.loadedAt
+    };
+  });
+}
+
+// Loads TVmaze data for the given items and computes their status.
+// Resolves a typed season/episode into an episode id on first load.
+// A show with no data that fails is recorded in state.failed (LOAD-3) and
+// listed in the Couldn't load section; one that already has data keeps it
+// (LOAD-15). A show whose last-watched episode has vanished from TVmaze is
+// marked 'changed' (LOAD-12). state.loading tracks progress (LOAD-8).
+// The list updates as each show settles.
 function refreshComputedFor(items, options) {
   var isNewAddition = options && options.isNewAddition;
-  var promises = items.map(function (item) {
-    return fetchShowWithEpisodes(item.showId).then(function (show) {
+  return Promise.all(items.map(function (requested) {
+    var showId = requested.showId;
+    delete state.failed[showId];
+    state.loading[showId] = true;
+    return fetchShowWithEpisodes(showId).then(function (show) {
+      // A sync may have replaced the library while this loaded: use the
+      // current item, so its progress is the one computed and saved.
+      var item = findItem(showId) || requested;
+      var inLibrary = state.library.indexOf(item) !== -1;
       var episodes = sortedEpisodes(show._embedded && show._embedded.episodes ? show._embedded.episodes : []);
+      var changed = false;
 
       if (item.pendingSeasonNumber) {
         var resolvedId = findEpisodeIdBySeasonNumber(episodes, item.pendingSeasonNumber.season, item.pendingSeasonNumber.number);
         if (resolvedId == null) {
-          state.errorBanner = 'Could not find season ' + item.pendingSeasonNumber.season + ' episode ' + item.pendingSeasonNumber.number + ' for ' + show.name + '. Starting from the beginning.';
+          addNotice('Couldn\u2019t find season ' + item.pendingSeasonNumber.season + ' episode ' + item.pendingSeasonNumber.number + ' of ' + show.name +
+            ' on TVmaze, so it starts from the beginning. If that\u2019s wrong, delete it and add it again.'); // ADD-9
         }
         item.watchedEpisodeId = resolvedId;
         delete item.pendingSeasonNumber;
-        saveLibrary(state.library);
+        changed = true;
+      }
+
+      if (item.pendingCaughtUp) {
+        item.watchedEpisodeId = lastAiredEpisodeId(episodes);
+        delete item.pendingCaughtUp;
+        changed = true;
+      }
+
+      // A name or last-watched code alone (LOAD-1, LOAD-13) is saved on this
+      // device only: it must never make this device look newer than the
+      // gist. It reaches the gist with the next real change. Only items
+      // still in the library are saved (a sync may have removed it).
+      var described = rememberShowName(item, show);
+
+      if (progressLost(episodes, item.watchedEpisodeId)) {
+        // LOAD-12: never treat the show as unstarted; the user fixes it.
+        delete state.computed[showId];
+        removeShowData(showId);
+        if (inLibrary) state.failed[showId] = 'changed';
+        if (inLibrary && described) writeLocalLibrary(state.library);
+        return;
       }
 
       var status = computeShowStatus(show, episodes, item.watchedEpisodeId);
-
       if (isNewAddition && status.group === 'available') {
         item.availableOrder = nextTopAvailableOrder(state.library);
-        saveLibrary(state.library);
+        changed = true;
       }
-
-      state.computed[item.showId] = { show: show, episodes: episodes, status: status };
-    }).catch(function () {
-      state.errorBanner = 'Could not load data for one or more shows.';
+      if (rememberWatchedCode(item, episodes)) described = true;
+      state.computed[showId] = { show: show, episodes: episodes, status: status, loadedAt: Date.now() };
+      if (inLibrary && changed) saveLibrary(state.library);
+      else if (inLibrary && described) writeLocalLibrary(state.library);
+      if (inLibrary) saveComputedShowData(showId); // LOAD-17
+    }).catch(function (err) {
+      if (!findItem(showId)) return;
+      var kind = classifyLoadFailure(err);
+      if (kind === 'gone') {
+        // LOAD-19: gone wins over existing or saved data, or the user
+        // would never be told.
+        delete state.computed[showId];
+        removeShowData(showId);
+        state.failed[showId] = kind;
+      } else if (!state.computed[showId]) {
+        state.failed[showId] = kind; // LOAD-15: a show that already has data keeps it
+      }
+    }).then(function () {
+      delete state.loading[showId];
+      onShowSettled(showId);
     });
-  });
-  return Promise.all(promises);
+  }));
 }
 
-// ---------------------------------------------------------------------
-// Init
-// ---------------------------------------------------------------------
+// Redraws whatever shows load progress after one show finishes loading:
+// the list body (never the search input, which iOS would drop focus from)
+// or that show's screen.
+function onShowSettled(showId) {
+  if (state.view === 'list') updateListBody();
+  else if (state.view === 'detail' && state.detailShowId === showId && !state.failedScreen.busy) render();
+}
 
-function init() {
-  loadLibrary().then(function (library) {
-    state.library = library;
-    if (library.length === 0) {
+// LOAD-5/LOAD-6/LOAD-7/LOAD-11: loads the given shows again (default: every
+// temporary failure). Resolves when they have all settled.
+function retryFailedShows(showIds) {
+  var ids = showIds || Object.keys(state.failed)
+    .filter(function (id) { return state.failed[id] === 'temporary'; })
+    .map(Number);
+  var items = ids.map(findItem).filter(Boolean);
+  return refreshComputedFor(items);
+}
+
+// LOAD-6: Retry on the failed-show screen. On success, back to the main
+// display on the show's segment (as after adding, OD-10).
+function retryFromFailedScreen(showId) {
+  state.failedScreen = { busy: true, error: '' };
+  render();
+  retryFailedShows([showId]).then(function () {
+    state.failedScreen = { busy: false, error: '' };
+    var c = state.computed[showId];
+    var item = findItem(showId);
+    if (c && item) {
+      state.segment = displaySegment(withArchiveOverride(c.status, item.archived));
       state.view = 'list';
       render();
+      showToast(c.show.name + ' loaded');
       return;
     }
-    return refreshComputedFor(library).then(function () {
-      state.view = 'list';
-      render();
-    });
+    if (state.view !== 'detail' || state.detailShowId !== showId) return;
+    if (state.failed[showId] === 'temporary') {
+      state.failedScreen.error = 'Still couldn’t load it. Check your connection, or try again later.';
+    }
+    render();
   });
+}
+
+// After the library is replaced by a pull: recompute cached shows,
+// fetch any new ones (including ones that failed before), drop removed ones.
+// Shows already loading are left to finish (they use the current item).
+function refreshAfterLibraryChange() {
+  var keep = {};
+  var missing = [];
+  var described = false;
+  state.library.forEach(function (item) {
+    keep[item.showId] = true;
+    var c = state.computed[item.showId];
+    // A pulled episode id not in the cached list may be newer TVmaze data
+    // from another device: fetch again rather than compute (LOAD-12).
+    if (c && !progressLost(c.episodes, item.watchedEpisodeId)) {
+      c.status = computeShowStatus(c.show, c.episodes, item.watchedEpisodeId);
+      if (rememberShowName(item, c.show)) described = true;
+      if (rememberWatchedCode(item, c.episodes)) described = true;
+    } else if (!state.loading[item.showId]) {
+      missing.push(item);
+    }
+  });
+  if (described) writeLocalLibrary(state.library); // LOAD-1, LOAD-13: device only
+  Object.keys(state.computed).forEach(function (id) { if (!keep[id]) delete state.computed[id]; });
+  Object.keys(state.failed).forEach(function (id) { if (!keep[id]) delete state.failed[id]; });
+  removeShowDataExcept(state.library); // LOAD-17: shows the pull removed
+  return refreshComputedFor(missing);
+}
+
+// Redraws after a pull, without touching screens with a focused input.
+function rerenderAfterSync() {
+  var typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+  if (state.view === 'list') {
+    if (typing) updateListBody(); else render();
+  } else if (state.view === 'detail' || state.view === 'settings' || (state.view === 'sync' && !typing)) {
+    render();
+  }
+}
+
+// OD-11: mark when a text field has focus; CSS hides the tool bar on
+// touch screens, where that means the on-screen keyboard is open.
+function isTextField(el) {
+  return el && el.tagName === 'INPUT' && ['text', 'number', 'password', 'search'].indexOf(el.type) !== -1;
+}
+document.addEventListener('focusin', function (e) { if (isTextField(e.target)) document.body.classList.add('typing'); });
+document.addEventListener('focusout', function (e) { if (isTextField(e.target)) document.body.classList.remove('typing'); });
+
+// OD-6: pull whenever the app comes back to the foreground; also retry
+// when the connection returns.
+// LOAD-11: shows that couldn't load are also tried again on return, and
+// LOAD-14: statuses are brought up to today and old data is refetched.
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState !== 'visible') return;
+  refreshOnReturn();
+  if (isConnected() && !automaticSyncBlocked()) syncNow();
+});
+
+// LOAD-14 and LOAD-11: on return to the app, recompute every status for
+// today's date, refetch shows loaded more than STALE_AFTER_MS ago (they
+// stay listed meanwhile, LOAD-15), and retry temporary failures.
+function refreshOnReturn() {
+  var now = Date.now();
+  var stale = [];
+  state.library.forEach(function (item) {
+    var c = state.computed[item.showId];
+    if (!c) return;
+    c.status = computeShowStatus(c.show, c.episodes, item.watchedEpisodeId);
+    if (isStale(c.loadedAt, now, STALE_AFTER_MS) && !state.loading[item.showId]) stale.push(item);
+  });
+  if (state.view === 'list') updateListBody();
+  else if (state.view === 'detail') render();
+  return Promise.all([refreshComputedFor(stale), retryFailedShows()]);
+}
+window.addEventListener('online', function () {
+  if (isConnected() && !automaticSyncBlocked()) syncNow();
+});
+
+function init() {
+  sync.settings = loadSyncSettings();
+  // V3: on first run, bring in My Shows 1's list from this device.
+  var v1 = importV1ListOnce();
+  var v1Skipped = v1.skipped;
+  if (v1Skipped) {
+    addNotice(v1Skipped === 1
+      ? '1 show from My Shows 1 couldn’t be read, so it wasn’t brought across. Add it again with Add Show.'
+      : v1Skipped + ' shows from My Shows 1 couldn’t be read, so they weren’t brought across. Add them again with Add Show.');
+  }
+  // GST-3: render from the working copy at once, then pull. LOAD-18:
+  // shows with saved TVmaze data are drawn complete straight away; every
+  // show is then refreshed from TVmaze in the background, and any without
+  // saved data fill in as they arrive (LOAD-8).
+  var local = loadLocalLibrary();
+  state.library = local.library;
+  removeShowDataExcept(state.library);
+  useSavedShowData(state.library);
+  if (isConnected() && local.damaged) {
+    // GST-20, V3 fix 3: a missing or damaged working copy must never be
+    // pushed over the gist. needsPull is kept on the device until a read of
+    // the gist succeeds, so even a change made offline before then is
+    // combined with the gist rather than replacing it.
+    sync.settings.lastLocalChangeAt = null;
+    sync.settings.needsPull = true;
+    saveSyncSettings(sync.settings);
+  } else if (isConnected() && v1.added) {
+    // Only if sync was already on (the import normally runs on first use):
+    // record the imported shows as a change, so the next sync keeps them.
+    sync.settings.lastLocalChangeAt = nextTimestamp(Date.now(), sync.settings.lastLocalChangeAt);
+    saveSyncSettings(sync.settings);
+  }
+  state.view = 'list';
+  // Started before the first draw so shows still to load are already
+  // marked: the loading line (LOAD-8) is right from the start.
+  refreshComputedFor(state.library);
+  render();
+  syncNow();
 }
 
 init();
