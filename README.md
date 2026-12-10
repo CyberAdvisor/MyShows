@@ -1,81 +1,121 @@
 # My Shows
 
-A simple TV episode tracker: keep a list of shows you're watching, mark episodes watched, and always see what's next.
+A simple TV episode tracker: keep a list of shows you're watching, mark episodes watched, and always see what's next. Your list stays on your device, and can sync to all your devices through your own GitHub Gist.
+
+Hosted at **https://myshows.fyi** (the app itself is at https://myshows.fyi/myshows/)
 
 ## Why this exists
 
 Built after the TV Time app shut down. The goal was a minimal replacement that does one thing well: given a show and where you left off, tell you what episode to watch next — with no ads, no account, no social feed, and no clutter.
 
-## Screenshots
+## My Shows 3: one version for everyone
 
-| List view | Detail view |
-| --- | --- |
-| ![List view: My Shows, grouped into Available now and Upcoming](screenshots/list-view.png) | ![Detail view: episode info, air date, episodes left in season, seasons remaining, and synopsis](screenshots/detail-view.png) |
+My Shows 3 brings together the original My Shows (v1, at myshows.fyi/myshows/) and My Shows V2 (v2.myshows.fyi, [CyberAdvisor/MyShows-v2](https://github.com/CyberAdvisor/MyShows-v2)). It lives at the original address.
+
+- **Coming from v1:** nothing to do. The first time you open My Shows 3 on a device, it brings across the list that device had, including shows with no "Watching on" platform and shows saved by very early versions. The original copy is left on the device unchanged.
+- **Coming from V2:** open My Shows 3, go to **Settings › Sync**, and paste your GitHub token once on each device. Your list loads from the same gist. V2 and My Shows 3 read and write the same gist format, so devices can switch over one at a time.
 
 ## What it does
 
-- **Add a show** by searching (data comes from [TVmaze](https://www.tvmaze.com), a free public TV database — no account or API key needed)
-- **Track your progress** by entering the last episode you watched; the app figures out what's next
+<p align="center">
+  <img src="screenshots/watching.png" width="280" valign="top" alt="The Watching list, split into currently running shows and ended shows being binged">
+  &nbsp;&nbsp;
+  <img src="screenshots/show-detail.png" width="280" valign="top" alt="A show's detail screen with the next episode, where you're watching it, and Mark watched">
+</p>
+<p align="center"><em>Your shows, split into what's on now and what you're binging &nbsp;·&nbsp; Every episode, with where you're up to</em></p>
+<p align="center">
+  <img src="screenshots/couldnt-load.png" width="280" valign="top" alt="The Couldn't load section at the top of the list, naming a show TVmaze couldn't supply and a show whose episodes changed on TVmaze">
+</p>
+<p align="center"><em>If a show can't be loaded, it's named, not hidden, so you can retry or fix it</em></p>
+
+- **Add a show** by searching (data comes from [TVmaze](https://www.tvmaze.com), a free public TV database — no TVmaze account or API key needed)
+- **Say where you're up to** when you add a show: **Starting**, **Season/Episode last watched**, or **Caught Up** (the default — every aired episode is marked watched). The app figures out what's next and puts the show in the right group
 - **Note where you're watching it** (Hulu, Netflix, whatever) — shown next to the show name and on the episode detail screen
-- **Groups your shows** into:
-  - **Available now** — the next episode has already aired
-  - **Upcoming** — a future air date is known, with a countdown
-  - **Pending return** — the show is renewed but no return date has been announced yet
-  - **Completed** — you've watched everything and the series has ended
-- **Includes specials** (Christmas specials, series finales tagged as specials, etc.) in their correct place in the timeline, based on air date — not just numbered regular episodes
-- **One tap to mark watched**, which then shows the next episode
-- **Suspend a series without deleting it** — from the detail screen, tap "Suspend series" to move a show into Completed and mark it Archived (with the date), without losing your watch history. Its detail screen keeps a record of your last watched episode, episodes/seasons that were remaining, and when you archived it. Tap "Reactivate" on that row (or "Reactivate series" on its detail screen) to pick back up exactly where you left off
+- **Three groups**, each with a count:
+  - **Watching** — the next episode has already aired: **Currently running shows** (newest release first) and **Ended shows I'm binging**
+  - **Waiting** — you're caught up and the show is still in production (with a countdown when the next air date is known), plus **Suspended** shows you've paused
+  - **Done** — the series has ended and you've watched every episode
+- **Search your list** across all three groups
+- **Includes specials** (Christmas specials, series finales tagged as specials, etc.) in their correct place in the timeline, based on air date
+- **One tap to mark watched**; **Previous / Next episode** to undo a mistake or skip one
+- **Suspend a series without deleting it**, and reactivate it later exactly where you left off
+- **See which show didn't load**: if TVmaze can't supply a show, it's listed by name so you can retry it, or delete it if TVmaze no longer has it
+- **Optional sync** through a secret gist in your own GitHub account
 
-## How it's built
+The version number is shown under "My Shows" on every screen; tap it to see the changelog. The [guide](https://myshows.fyi/guide/) says which version it describes.
 
-A single self-contained `index.html` file — plain HTML, CSS, and JavaScript. No build step, no framework, no dependencies to install. It calls the public TVmaze API directly from your browser.
+## Sync (optional)
 
-## Data storage — read this
+Without sync, My Shows keeps your list in your browser on that device only. To keep the same list on your iPhone, iPad and computer:
 
-**Your show list is stored only in your browser's local storage on your device.** This means:
+1. Have a free [GitHub](https://github.com) account.
+2. Create a token (steps below).
+3. In My Shows, open **Settings › Sync**, paste the token, and tap **Connect**.
 
-- **No automatic backup or sync.** There is no account and no server storing anything.
-- **iOS can clear it unexpectedly.** For apps added to the home screen, iOS does not guarantee `localStorage` persists indefinitely — it can be cleared under storage pressure, after a restart, or after a period of inactivity. This is a platform limitation, not something the app can prevent.
-- **Manual backup/restore is built in** for exactly this reason: tap the ↻ icon on the main screen to download a backup file, and restore from it later if your list ever disappears.
-- **No sharing between devices.** Adding a show on your phone doesn't make it appear on your laptop. Each browser/device has its own separate list, though you can move a backup code between devices manually.
-- **Your watch list is never sent anywhere except TVmaze.** The only network requests this app makes for your show/episode data are to `api.tvmaze.com`. Your watch list itself never leaves your device unless you manually copy/paste a backup code somewhere.
-- **The hosted copy at myshows.fyi also loads Statcounter**, a third-party web analytics service, installed to help debug access issues (e.g. confirming the site is actually reachable, spotting outages or broken deploys) rather than to profile individual visitors. It reports page-view/visit data back to Statcounter; the visible tracking badge is set to invisible (`sc_invisible=1`) but the underlying tracking script still runs. It never sees your watch list. If you self-host this `index.html`, you can remove the Statcounter script block from the `<head>` if you don't want it included.
-- **The code being public does not expose your data** — see the hosting note below.
+If your account has no My Shows list yet, My Shows creates a secret gist holding the list on this device. If it already has one, the two lists are combined: every show is kept, and for a show in both, the gist's copy is used. On your other devices, connect with the same token (or another token from the same account).
+
+**Settings › Sync › Turn off sync on this device** removes your token from that device. The list stays on the device and in your gist.
+
+### Creating your GitHub token
+
+1. On GitHub, open your profile picture menu → **Settings** → **Developer settings** → **Personal access tokens** → **Tokens (classic)**.
+2. Choose **Generate new token (classic)**.
+3. Give it a name such as `My Shows`, and choose an expiration.
+4. Tick only the **gist** scope.
+5. Choose **Generate token** and copy it straight away — GitHub shows it only once. Keep it in your password manager or Notes so you can paste it on your iPhone and iPad.
+
+Only **classic** tokens are supported. If your token expires or is revoked, the app keeps working from the copy on your device and shows **Sync error — token rejected**. Create a new token and enter it in **Settings › Sync › Change token**.
+
+### Your gist — read this
+
+- **What it is.** A secret gist named **My Shows V2** (the name V2 gave it), holding one file, `myshows.json`. It is your list. **Don't delete it** — deleting it removes your list from every device the next time they sync. (If it does get deleted, **Settings › Sync › Recreate gist** makes a new one from the list on the device you're holding.)
+- **More than one.** If your account has more than one My Shows list, the app asks which one to use when you connect a device.
+- **Secret is not private.** Secret gists are unlisted, so they don't appear in search or on your public profile, but anyone who has the gist's URL can view it.
+- **What the token can do.** A classic token with the `gist` scope can read and write **all** of your gists, not just the My Shows one. Treat it like a password.
+- **When two devices both change the list** before either has synced, the lists are combined: no show is lost, and for a show changed on both, the copy already in the gist wins. A show deleted on one device can come back this way.
+
+## Data storage and privacy
+
+- **Your list is stored in your browser's local storage on your device.** With sync on, it is also kept in your own gist. There is no My Shows server and no shared database.
+- **Without sync, iOS can clear it.** iOS does not guarantee a website's local storage persists indefinitely. Turn on sync, or download a backup file now and then.
+- **Show details are saved on each device** (episode names and air dates from TVmaze) so your list opens instantly. They are never sent to your gist or put in backups.
+- **Your token is stored only on your device** and is sent only to GitHub.
+- **Network requests the app makes:**
+  - `api.tvmaze.com` — show and episode data (no account, no key)
+  - `api.github.com` and `gist.githubusercontent.com` — reading and writing your gist, only with sync on
+  - **Statcounter**, a third-party web analytics service, installed to help debug access issues (e.g. confirming the site is reachable, spotting broken deploys) rather than to profile visitors. The visible badge is set to invisible (`sc_invisible=1`) but the tracking script still runs. It never sees your list or your token. If you self-host, you can remove the Statcounter block from the `<head>` of `myshows/index.html` and `index.html`.
+- **The code being public does not expose your data.** The repository holds only the app.
 
 ## Backup and restore
 
-Tap the ↻ icon on the main screen (next to the + button) to open **Backup & restore**.
+In **Settings › Backup & restore**:
 
-- **Download backup file** — saves a `.json` file with your entire list (every show, its platform, and your watched progress). On iPhone, tapping this opens Safari's file preview screen rather than saving directly — this is a standard iOS restriction that applies to any website, not something specific to this app. From that screen: tap **More...** → **Save to Files** → choose a location (On My iPhone, or an iCloud Drive folder if you want it to sync across devices) → **Save**.
-- **Choose backup file** — pick a previously saved backup file to restore it. This replaces whatever's currently on the device with the contents of that file, so use it when your list has disappeared or you're setting up a new device.
+- **Download backup file** — saves a `.json` copy of your whole list. On iPhone this opens Safari's file preview; tap **More...** → **Save to Files**.
+- **Choose backup file** — replaces your whole list with the one in the file, after a confirmation (on all your devices, if sync is on). Backup files from v1, V2 and My Shows 3 all work.
 
-A few things worth knowing:
+## How it's built
 
-- The file has nothing device-specific baked into it, so restoring on a different device or a different hosted copy of the app works identically to restoring on the same one.
-- To move a backup between devices, use whatever you'd normally use to move a file — AirDrop, iCloud Drive, email, Messages.
-- Restoring is a full replace, not a merge — if you have shows on the device that aren't in the backup file, they'll be gone after restoring. Download a fresh backup first if you want to keep both.
-- This is a manual step, not automatic — the app doesn't back itself up on a schedule, so it's worth downloading a fresh backup occasionally, especially before an iOS update or if you haven't opened the app in a while (see the storage note above on why).
+A single self-contained `myshows/index.html` file — plain HTML, CSS, and JavaScript. No build step, no framework, no dependencies to install. It calls the public TVmaze API and, with sync on, the GitHub Gist API directly from your browser.
 
-## Hosting your own copy on GitHub Pages
+| Path | What it is |
+| --- | --- |
+| `myshows/index.html` | The app |
+| `index.html` | The landing page at myshows.fyi |
+| `guide/`, `changelog/` | The guide and changelog (the app links to them as `../guide/` and `../changelog/`) |
+| `myshows/logic.test.js`, `myshows/app.test.js` | The tests |
 
-This needs to run from a real `https://` web address rather than being opened as a downloaded file — iOS Safari in particular blocks network requests (like the TVmaze lookups) from local files for security reasons, even though desktop Safari usually allows it.
+## Hosting your own copy
 
-1. Go to [github.com/new](https://github.com/new), create a **public** repository (e.g. `my-shows`), and don't initialize it with any files.
-2. On the repo page, choose **uploading an existing file**, drag in `index.html`, and commit.
+This needs to run from a real `https://` web address — iOS Safari blocks network requests from local files. With GitHub Pages:
+
+1. Create a **public** repository on GitHub.
+2. Upload the `myshows/` folder (the app), and the `guide/` and `changelog/` folders if you want the app's Guide and Changelog links to work.
 3. Go to **Settings → Pages**, set Source to **Deploy from a branch**, branch `main`, folder `/ (root)`, and save.
-4. After a minute or so, GitHub gives you a URL like `https://yourusername.github.io/my-shows/`. Open that on your phone, then use Safari's **Share → Add to Home Screen** to get an app-like icon.
+4. After a minute or so, open `https://yourusername.github.io/your-repo/myshows/` on your phone, then use Safari's **Share → Add to Home Screen**.
 
-### Or use an already-hosted copy
+A browser keeps each website's saved data separately, so a copy at your own address starts with an empty list on each device: it can't see a list saved at myshows.fyi. Bring your list across with a backup file, or connect sync with your token (the gist is the same either way).
 
-If you'd rather skip hosting it yourself, there's a running instance here: **https://myshows.fyi**
-
-Your data is still private and local to your own device even using this shared instance — the app has no backend and no database. Every request it makes (aside from looking up show/episode data from TVmaze) stays in your browser's local storage, regardless of which server happens to be serving the static `index.html`/JS files. The same iOS storage-eviction caveat described above still applies either way, since that's about your browser's storage, not about who's hosting the page.
-
-## Customizing it
-
-The tracker is `myshows/index.html`. Next to it are `logic.js` (its core logic as a testable module, kept in step with the page's own script) and the tests: `logic.test.js` for the logic and `app.test.js`, which runs the real page in jsdom (episode ordering, specials handling, watched progress, backup and restore, archiving).
-
-To change it, edit `myshows/index.html` (and `logic.js` if you change the logic), then run the tests with Node.js:
+## Testing
 
 ```sh
 npm install jsdom
@@ -83,10 +123,9 @@ node myshows/logic.test.js
 node myshows/app.test.js
 ```
 
-Then upload the new `index.html` to your own hosted copy.
+`logic.test.js` unit-tests the pure logic, read straight out of `myshows/index.html`. `app.test.js` loads the real page into jsdom with mocked TVmaze and GitHub APIs and drives it through adding shows, the groups, search, the v1 import, setting up sync and combining lists, every sync failure, shows that can't be loaded from TVmaze, and a damaged copy on the device. It also checks that every gist My Shows 3 writes can still be read by V2.
 
 ## Limitations
 
-- No login, no cloud sync, no cross-device support
 - No notifications when a new episode airs — you have to open the app to check
 - Relies entirely on TVmaze's data — if a show isn't in their database, or their episode/special data has gaps, that carries through to the app

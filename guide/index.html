@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>How to use My Shows</title>
-<meta name="description" content="How to add a show, understand the four categories, and suspend or delete a series in My Shows." />
+<meta name="description" content="How to use My Shows: add shows, understand Watching, Waiting and Done, move from v1 or V2, and sync through your own GitHub Gist." />
 <style>
   :root {
     --bg: #ffffff;
@@ -48,6 +48,8 @@
   .back-link:hover { text-decoration: underline; }
   h1 { font-size: 30px; font-weight: 600; margin: 16px 0 6px; }
   .subhead { font-size: 16px; color: var(--text-secondary); margin: 0 0 16px; }
+  .guide-version { font-size: 14px; color: var(--text-muted); margin: -8px 0 16px; }
+  .guide-version a { color: var(--text-muted); }
   .toc {
     background: var(--surface);
     border: 1px solid var(--border);
@@ -64,21 +66,6 @@
   ul, ol { margin: 0 0 14px; padding-left: 22px; }
   li { margin-bottom: 8px; }
   a { color: var(--accent); }
-  img.shot {
-    width: 100%;
-    max-width: 460px;
-    display: block;
-    margin: 20px auto;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-  }
-  img.shot.wide { max-width: 100%; }
-  .caption {
-    text-align: center;
-    font-size: 13px;
-    color: var(--text-muted);
-    margin: -8px 0 24px;
-  }
   .steps { counter-reset: step; list-style: none; padding-left: 0; }
   .steps li {
     counter-increment: step;
@@ -133,72 +120,160 @@
 
   <a class="back-link" href="/">&larr; My Shows</a>
   <h1>How to use My Shows</h1>
-  <p class="subhead">Everything below happens in your own browser — nothing to install, nothing to configure.</p>
+  <p class="subhead">Track every show you're watching and always know what's next. Your list stays on your device, and can sync to all your devices through your own GitHub Gist.</p>
+  <p class="guide-version">This guide is for version <span id="guide-version">3.0.0</span>. Your version is shown under "My Shows" in the app. <a href="/changelog/">What's changed</a></p>
+
+  <p><a href="/myshows/">Open My Shows &rarr;</a></p>
 
   <div class="toc">
     <p>On this page</p>
     <ol>
+      <li><a href="#getting-started">Getting started</a></li>
+      <li><a href="#from-v1">Coming from the original My Shows (v1)</a></li>
+      <li><a href="#from-v2">Coming from My Shows V2</a></li>
       <li><a href="#adding-a-show">Adding a show</a></li>
-      <li><a href="#the-four-categories">The four categories</a></li>
+      <li><a href="#the-three-groups">Watching, Waiting and Done</a></li>
+      <li><a href="#searching">Searching your list</a></li>
+      <li><a href="#previous-next">Going back or skipping an episode</a></li>
       <li><a href="#suspending-a-show">Suspending a show</a></li>
       <li><a href="#deleting-a-series">Deleting a series</a></li>
+      <li><a href="#cant-load">When a show can’t load</a></li>
+      <li><a href="#setting-up-sync">Setting up sync (optional)</a></li>
+      <li><a href="#other-devices">Your other devices</a></li>
+      <li><a href="#sync">Sync status and fixing sync problems</a></li>
+      <li><a href="#backup">Backup and restore</a></li>
     </ol>
   </div>
 
+  <h2 id="getting-started">Getting started</h2>
+  <p>Open <a href="/myshows/">myshows.fyi/myshows/</a> and tap <strong>Add Show</strong>. There's nothing to sign up for: your list is saved in your browser on this device. On iPhone or iPad, use Safari's <strong>Share › Add to Home Screen</strong> to open it like an app.</p>
+  <p class="note">Without sync, your list is only on this device, and iOS can clear a website's saved data. Set up <a href="#setting-up-sync">sync</a> to keep it safe and the same on all your devices, or download a <a href="#backup">backup file</a> from time to time.</p>
+
+  <h2 id="from-v1">Coming from the original My Shows (v1)</h2>
+  <p>There's nothing to do. My Shows 3 replaced the original at the same address, and the first time you open it, your list is brought across automatically: your shows, where you're up to, where you're watching them and any suspended shows. Shows saved without a "Watching on" platform come across too.</p>
+  <ul>
+    <li>The original copy of your list stays on the device, unchanged.</li>
+    <li>On iPhone and iPad, a Home Screen icon keeps its own list, separate from Safari's. Each one brings across the list it had, the first time you open it.</li>
+    <li>If an entry is too damaged to read, a message above your list says how many shows couldn't be brought across, so you can add them again.</li>
+  </ul>
+
+  <h2 id="from-v2">Coming from My Shows V2</h2>
+  <p>Your list is in your GitHub gist, and My Shows 3 reads the same gist. Have your GitHub token ready (from your password manager or Notes), then:</p>
+  <ol class="steps">
+    <li>Open <a href="/myshows/">myshows.fyi/myshows/</a>. On iPhone or iPad, add it to your Home Screen (<strong>Share › Add to Home Screen</strong>) in place of the V2 icon.</li>
+    <li>Tap <strong>Settings</strong>, then <strong>Sync</strong>.</li>
+    <li>Paste your token and tap <strong>Connect</strong>. Your list loads.</li>
+  </ol>
+  <p>Do this once on each device. Devices still on V2 keep syncing with the same gist while you switch over. If you also used the original My Shows on that device, its shows were brought across when you opened My Shows 3, so they're added to your gist when you connect; delete any you no longer want.</p>
+  <p>If you've lost your token, create a new one (<a href="https://github.com/CyberAdvisor/MyShows#creating-your-github-token" target="_blank" rel="noopener">step-by-step instructions</a>) in the same GitHub account.</p>
+
   <h2 id="adding-a-show">Adding a show</h2>
   <ol class="steps">
-    <li>Tap the <strong>+</strong> button on the main screen.</li>
-    <li>Search for the show by name. Results come from TVmaze's free database, so results appear as you type.</li>
+    <li>Tap <strong>Add Show</strong> in the bar at the bottom.</li>
+    <li>Search for the show by name. Results come from TVmaze's free database. Shows already in your list are marked with the group they're in.</li>
     <li>Tap the show to select it.</li>
-    <li>Optionally note where you're watching it (Hulu, Netflix, whatever you use).</li>
-    <li>Enter the last season and episode you watched — or leave both blank if you haven't started. This tells My Shows exactly what to line up as your next episode.</li>
-    <li>Tap <strong>Add show</strong>. It'll appear in the right category automatically.</li>
+    <li>Enter where you're watching it (Hulu, Netflix, whatever you use). This is required.</li>
+    <li>Choose where you're up to:
+      <ul>
+        <li><strong>Starting</strong> — you'll start from the first episode.</li>
+        <li><strong>Season/Episode last watched</strong> — enter the season and episode you last watched.</li>
+        <li><strong>Caught Up</strong> (the default) — every episode that has aired is marked watched. Use this for a show you're waiting on to return: it goes to Waiting, or to Done if the series has ended.</li>
+      </ul>
+    </li>
+    <li>Tap <strong>Add show</strong>. My Shows puts it in the right group, takes you there, highlights it, and confirms where it went.</li>
   </ol>
-  <img class="shot" src="images/add-show.png" alt="The add show screen: a search field with 'The Bear' entered, a selected search result, a Watching on field set to Hulu, and Season/Episode fields set to 4 and 2" />
-  <p class="caption">The add show screen</p>
+  <p>If you chose the wrong option, delete the show and add it again.</p>
 
-  <h2 id="the-four-categories">The four categories</h2>
-  <p>Every show you track lands in exactly one of four groups, based on what's happening with it right now:</p>
+  <h2 id="the-three-groups">Watching, Waiting and Done</h2>
+  <p>The three boxes at the top of the main screen show one group at a time, with the number of shows in each. Shows move between groups on their own as episodes air.</p>
 
   <div class="category-card">
-    <h3>Available now</h3>
-    <p>The next episode you haven't watched has already aired. Tap "Mark watched" and it moves straight to the following episode.</p>
+    <h3>Watching</h3>
+    <p>The next episode you haven't watched has already aired. Tap "Mark watched" and it moves straight to the following episode. It has two sections. <strong>Currently running shows</strong> lists shows still in production, the most recently released episode at the top. <strong>Ended shows I'm binging</strong> lists series that have ended which you're still working through: one you've just marked watched moves to the bottom, and the others move up in turn.</p>
   </div>
   <div class="category-card">
-    <h3>Upcoming</h3>
-    <p>The next episode has a known future air date. Shows a countdown so you know when to check back.</p>
+    <h3>Waiting</h3>
+    <p>Two sections. <strong>Waiting for next episode or season</strong>: you're caught up and the show is still in production; shows with a known air date come first, with a countdown. <strong>Suspended</strong>: shows you've paused (see below). The Waiting count includes both.</p>
   </div>
   <div class="category-card">
-    <h3>Pending return</h3>
-    <p>You're caught up, the show has been renewed, but no return date has been announced yet.</p>
-  </div>
-  <div class="category-card">
-    <h3>Completed</h3>
-    <p>You've watched every episode and the series itself has ended — or you've suspended it (see below).</p>
+    <h3>Done</h3>
+    <p>The series has ended and you've watched every episode. A show that has ended but still has episodes you haven't watched stays in Watching.</p>
   </div>
 
-  <img class="shot wide" src="images/categories.png" alt="The four category sections in the list view: Available now with The Bear, Upcoming with Severance and a countdown, Pending return with Stranger Things, and Completed with Fleabag" />
-  <p class="caption">One example show in each category</p>
+  <h2 id="searching">Searching your list</h2>
+  <p>Type in the search box at the top of the main screen. Results come from all three groups, each tagged with the group it's in. Clear the box to go back to the group you were looking at.</p>
+
+  <h2 id="previous-next">Going back or skipping an episode</h2>
+  <p>On a show's detail screen, below <strong>Mark watched</strong>:</p>
+  <ul>
+    <li><strong>‹ Previous episode</strong> moves your place back one episode. Use it if you tapped Mark watched by mistake.</li>
+    <li><strong>Next episode ›</strong> moves your place forward one episode without watching it, to skip it.</li>
+  </ul>
+  <p>A message confirms where you're now up to, and the show moves to Watching, Waiting or Done to match. The buttons aren't shown for a suspended show.</p>
 
   <h2 id="suspending-a-show">Suspending a show</h2>
-  <p>Want to stop tracking a show without losing your place or deleting your history? Open the show's detail screen and tap <strong>Suspend series</strong>.</p>
+  <p>Want to stop tracking a show without losing your place? Open the show and tap <strong>Suspend series</strong>.</p>
   <ul>
-    <li>It moves into <strong>Completed</strong>, tagged "Archived" with today's date.</li>
-    <li>Your last watched episode and how many episodes/seasons were left are recorded at the moment you suspend it, so you can see exactly where you left off later.</li>
-    <li>Nothing is deleted — your watch progress is preserved untouched.</li>
+    <li>It moves into <strong>Waiting › Suspended</strong>, tagged "Archived" with today's date.</li>
+    <li>Your last watched episode and how many episodes/seasons were left are recorded at that moment.</li>
+    <li>Nothing is deleted.</li>
   </ul>
-  <img class="shot wide" src="images/archived-row.png" alt="An archived show's row in the Completed section, showing 'Archived Jul 17, 2026' and a Reactivate button" />
-  <p class="caption">An archived show, with a Reactivate button</p>
-  <p>To pick a suspended show back up, tap <strong>Reactivate</strong> on its row (or "Reactivate series" on its detail screen). It returns to whichever category its actual progress puts it in — exactly as if it had never been suspended.</p>
+  <p>To pick it back up, tap <strong>Reactivate</strong> on its row (or "Reactivate series" on its detail screen). It returns to whichever group its progress puts it in.</p>
 
   <h2 id="deleting-a-series">Deleting a series</h2>
-  <p>Deleting is different from suspending: it's permanent. On the show's detail screen, <strong>Suspend series</strong> and <strong>Delete series</strong> sit next to each other — it's worth knowing which is which before you tap.</p>
-  <img class="shot wide" src="images/detail-actions.png" alt="The two links at the bottom of a show's detail screen: Suspend series and Delete series, each explained" />
-  <p class="caption">Suspend keeps your history. Delete removes it for good.</p>
-  <p class="note">Tapping <strong>Delete series</strong> immediately removes the show and its watch history from your list. There's no confirmation step and no undo — if you might want the show back later, use Suspend instead.</p>
+  <p>On the show's detail screen, <strong>Suspend series</strong> and <strong>Delete series</strong> sit next to each other.</p>
+  <p class="note">Tapping <strong>Delete series</strong> immediately removes the show and its watch history. There's no confirmation step and no undo, and if sync is on, within a few seconds it's gone from all your devices. If you might want the show back later, use Suspend instead.</p>
+
+  <h2 id="cant-load">When a show can’t load</h2>
+  <p>My Shows keeps each show’s episode details on your device, so your list appears complete as soon as you open it. It then checks TVmaze for anything new and updates any show that changed, so a show can occasionally move a second or two after opening. If a show can’t be loaded, it isn’t hidden: it’s listed by name in a <strong>Couldn’t load</strong> section at the top of your list, on every tab, and the message above your list names it too. It isn’t counted in Watching, Waiting or Done until it loads.</p>
+  <ul>
+    <li><strong>Couldn’t load — tap to retry.</strong> TVmaze didn’t answer this time (a connection problem, TVmaze being busy, or too many requests at once). Your place in the show is kept. Tap <strong>Retry</strong> in the message, or tap the show and then <strong>Retry</strong>. My Shows also tries again by itself the next time you open the app or come back to it.</li>
+    <li><strong>Episodes changed on TVmaze — tap to fix.</strong> TVmaze changed the show’s episode list and the last episode you watched can no longer be found. My Shows doesn’t guess or start you over: tap the show to see the last episode you watched, then tap <strong>Delete series</strong> and add it again with Add Show, choosing <strong>Season/Episode last watched</strong>.</li>
+    <li><strong>No longer on TVmaze — tap to delete.</strong> TVmaze has removed the show, so its episodes can’t be tracked any more. Tap it, then <strong>Delete series</strong>. If the show was given a new listing on TVmaze, add it again with Add Show. My Shows never deletes a show by itself.</li>
+  </ul>
+  <p class="note">My Shows remembers each show’s name from the last time it loaded. A show added before V2 version 2.7.0 that has never loaded since is shown as <strong>TVmaze show #</strong> and a number, with the platform you entered.</p>
+  <p>The first time you open My Shows on a device, or after another device adds a show, those shows appear as soon as their details arrive from TVmaze, usually straight away. TVmaze limits how quickly an app can ask for data, so if it says My Shows is asking too fast, the remaining shows appear a few at a time while they load (<strong>Loading 12 more shows…</strong>).</p>
+  <p>If you leave My Shows open, it catches up when you come back to it: shows move between groups for today’s date, and details more than 12 hours old are fetched again. If that fetch fails, the show keeps the details it already had.</p>
+  <p>Other messages, such as a season and episode that couldn’t be found when you added a show, appear above your list and stay until you tap ✕.</p>
+
+  <h2 id="setting-up-sync">Setting up sync (optional)</h2>
+  <p>Sync keeps your list in a secret gist in your own GitHub account, so it's the same on your iPhone, iPad and computer, and safe if a device loses its data. There's no My Shows server: your list goes only to your gist.</p>
+  <ol class="steps">
+    <li>Have a free <a href="https://github.com" target="_blank" rel="noopener">GitHub</a> account.</li>
+    <li>Create a classic GitHub token with only the <strong>gist</strong> scope (<a href="https://github.com/CyberAdvisor/MyShows#creating-your-github-token" target="_blank" rel="noopener">step-by-step instructions</a>). Keep it in your password manager or Notes.</li>
+    <li>In My Shows, tap <strong>Settings › Sync</strong>, paste the token and tap <strong>Connect</strong>.</li>
+    <li>If your account has no My Shows list yet, My Shows creates a secret gist called <strong>My Shows V2</strong> holding the list on this device. You don't need to create or name anything yourself.</li>
+  </ol>
+  <p>If your account already has a My Shows list, it's combined with the list on this device: every show is kept, and for a show in both, the copy in your gist is used. Don't delete the gist on GitHub: it <em>is</em> your list.</p>
+
+  <h2 id="other-devices">Your other devices</h2>
+  <p>On each other device, open My Shows, go to <strong>Settings › Sync</strong>, paste a token from the same GitHub account and tap <strong>Connect</strong>. The app finds your My Shows gist and loads your list.</p>
+  <ul>
+    <li>Every change is saved on the device straight away and reaches your gist about two seconds later.</li>
+    <li>When you switch back to My Shows on another device, it checks your gist and picks up the latest list.</li>
+    <li>If two devices both changed the list before either synced, the lists are combined: no show is lost, and for a show changed on both, the copy already in your gist wins. A show deleted on one device can come back this way; just delete it again.</li>
+    <li>If your account has more than one My Shows list, you'll be asked which one to use. Each is shown with its number of shows and when it was last updated.</li>
+  </ul>
+
+  <h2 id="sync">Sync status and fixing sync problems</h2>
+  <p>While sync is on, the badge at the top right shows the sync status. Tap it to open <strong>Settings › Sync</strong>.</p>
+  <ul>
+    <li><strong>Synced</strong> — your gist has your latest changes.</li>
+    <li><strong>Offline</strong> — changes are saved on this device and will be sent when you're back online.</li>
+    <li><strong>Sync error — token rejected</strong> — your token expired or was revoked. Create a new one and use <strong>Change token</strong>. The app keeps working in the meantime.</li>
+    <li><strong>Sync error — gist not found</strong> — the gist was deleted on GitHub. <strong>Recreate gist</strong> makes a new one from the list on this device.</li>
+  </ul>
+  <p><strong>Turn off sync on this device</strong> removes your token from this device. Your list stays on the device and in your gist; changes made on this device are no longer synced.</p>
+
+  <h2 id="backup">Backup and restore</h2>
+  <p>In <strong>Settings › Backup &amp; restore</strong>:</p>
+  <ul>
+    <li><strong>Download backup file</strong> saves a copy of your whole list. On iPhone this opens a file preview; tap <strong>More…</strong> › <strong>Save to Files</strong>.</li>
+    <li><strong>Choose backup file</strong> replaces your whole list with the one in the file, after you confirm (on all your devices, if sync is on). Backup files from any version of My Shows work.</li>
+  </ul>
 
   <footer>
-    <p><a href="/changelog/">Changelog</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Report an issue</a></p>
+    <p><a href="/myshows/">Open My Shows</a> &middot; <a href="/changelog/">Changelog</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Report an issue</a></p>
   </footer>
 
 </div>

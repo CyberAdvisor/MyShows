@@ -773,7 +773,7 @@ async function testAboutLink() {
   let env = await start({ library: [] });
   assert.strictEqual(text(env, '#about-link'), 'About My Shows & how to use', 'shown with no shows');
   const about = env.doc.getElementById('about-link');
-  assert.strictEqual(about.getAttribute('href'), 'https://github.com/CyberAdvisor/MyShows-v2#readme', 'opens the README');
+  assert.strictEqual(about.getAttribute('href'), 'https://github.com/CyberAdvisor/MyShows#readme', 'opens the README');
   assert.strictEqual(about.getAttribute('target'), '_blank', 'in a new tab, so the app stays open');
   env = await start({ library: mixedLibrary() });
   for (const seg of ['watching', 'waiting', 'done']) {

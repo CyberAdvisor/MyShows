@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Changelog — My Shows</title>
-<meta name="description" content="What's changed in My Shows, newest first." />
+<meta name="description" content="What's changed in My Shows, newest first: My Shows 3, and the V2 and v1 releases it brings together." />
 <style>
   :root {
     --bg: #ffffff;
@@ -85,10 +85,183 @@
 
   <a class="back-link" href="/">&larr; My Shows</a>
   <h1>Changelog</h1>
-  <p class="subhead">What's changed, newest first.</p>
+  <p class="subhead">What's changed in My Shows, newest first. My Shows 3 brings together the original My Shows (v1) and My Shows V2, so their history is here too.</p>
 
   <div class="entry">
-    <p class="entry-date">July 17, 2026<span class="tag">Public launch</span></p>
+    <p class="entry-date">December 10, 2026<span class="tag">Version 3.0.0</span></p>
+    <h2>One My Shows for everyone, with sync optional</h2>
+    <ul>
+      <li>My Shows 3 replaces both earlier versions. It lives at myshows.fyi/myshows/, the address of the original My Shows. My Shows V2 (v2.myshows.fyi) shows a notice for a month and then forwards here.</li>
+      <li>Sync is optional. My Shows works on this device alone, with no account. To keep the same list on all your devices, set up sync in Settings › Sync with a GitHub token, as in V2.</li>
+      <li>Coming from the original My Shows: your list is brought across automatically the first time you open My Shows 3 on that device. The original copy on the device is left as it was. Shows saved without a "Watching on" platform, or by a very early version, come across too.</li>
+      <li>Coming from V2: set up sync with your GitHub token once, and your list loads from the same gist. V2 and My Shows 3 can share the gist while you switch over.</li>
+      <li>When the list on this device and the one in your gist both have shows, they're combined: every show is kept, and for a show in both, the gist's copy is used. This happens when you set up sync, and whenever two devices have both changed the list since they last synced, so one device no longer overwrites another's changes.</li>
+      <li>Backup files from any version can be restored, with the same rules as above for files from the original My Shows.</li>
+      <li>Sync always fetches your gist fresh from GitHub, never an older copy saved by the browser.</li>
+      <li>If the copy of your list on a device is damaged, that device can't send it to your gist until it has read the gist again, even if it was offline when it opened.</li>
+      <li>Typing in Add Show is more reliable: results for an earlier search no longer replace the results for what you've typed since.</li>
+      <li>Text containing quotation marks is shown correctly in every field.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 28, 2026<span class="tag">Version 2.9.0</span></p>
+    <h2>Your whole list appears the moment you open the app</h2>
+    <ul>
+      <li><strong>No more waiting for each show.</strong> My Shows now keeps each show's episode details on your device, so your list opens complete, with every row and count, instead of filling in one show at a time. It still checks TVmaze for anything new in the background and updates any show that changed.</li>
+      <li>The first time you open My Shows on a device, or after another device adds a show, those shows still load from TVmaze once.</li>
+      <li>If TVmaze changed a show's schedule since you last opened the app, that show can move a second or two after opening.</li>
+      <li>A show TVmaze no longer has is now always listed under <strong>Couldn't load</strong>, even when its details were saved on your device.</li>
+      <li>If you mark an episode watched while offline, the next episode's synopsis and picture appear once you're back online.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 27, 2026<span class="tag">Version 2.8.1</span></p>
+    <h2>Your shows appear straight away again</h2>
+    <ul>
+      <li><strong>Opening the app is instant again.</strong> Since 2.7.0, My Shows asked TVmaze for each show's details a few at a time, even when your browser already had them, so a long list could take many seconds to appear. Now it asks for everything at once, as before 2.7.0, and only slows down if TVmaze says it's being asked too quickly.</li>
+      <li>The guide now says which version of My Shows it describes.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 27, 2026<span class="tag">Version 2.8.0</span></p>
+    <h2>More reliable, and clearer when something goes wrong</h2>
+    <ul>
+      <li><strong>Your place is never silently reset.</strong> If TVmaze changes a show's episode list so the last episode you watched no longer exists, the show is listed under <strong>Couldn't load</strong> as <strong>Episodes changed on TVmaze</strong>, with the last episode you watched. Delete it and add it again at that episode. Before, it started again from the first episode.</li>
+      <li><strong>Evenings are right.</strong> "Today" now uses your own time zone. Before, from late afternoon or evening (depending on where you are) episodes airing the next day showed as ready to watch, and Caught Up could mark them watched.</li>
+      <li><strong>Stays current when left open.</strong> When you come back to the app, every show is brought up to today, and shows whose details are more than 12 hours old are fetched again.</li>
+      <li>A show that can't be refreshed keeps the details it already has instead of moving to Couldn't load. A request to TVmaze that hasn't answered after 20 seconds is given up on, so a show can't stay "loading" forever.</li>
+      <li>Messages above your list no longer replace each other. Each stays until you tap ✕, and "Could not save on this device" goes away by itself once saving works again.</li>
+      <li>If the season and episode you enter when adding a show don't exist on TVmaze, the message now says what happened and how to fix it.</li>
+      <li>Add Show search errors are in plain words (for example "Couldn't reach TVmaze. Check your connection and try again.").</li>
+      <li>A safety check: if the list saved on this device is missing or damaged, My Shows reloads it from your gist and never uploads the damaged copy over it.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 27, 2026<span class="tag">Version 2.7.0</span></p>
+    <h2>Shows that can't load are named, not hidden</h2>
+    <ul>
+      <li>If a show's details can't be loaded from TVmaze, it now appears by name in a <strong>Couldn't load</strong> section at the top of your list, instead of quietly disappearing. The message above your list names it too.</li>
+      <li>Tap it to <strong>Retry</strong>. Shows that couldn't load are also tried again the next time you open the app or come back to it.</li>
+      <li>If TVmaze no longer has a show at all, it's marked <strong>No longer on TVmaze</strong>. Tap it to delete it, then add it again with Add Show if it has a new listing.</li>
+      <li>My Shows now remembers each show's name, so it can tell you which show is affected. Shows already in your list pick up their name the next time they load.</li>
+      <li>Large lists load more steadily: requests to TVmaze are spaced out to stay within its limits, and your list fills in as shows arrive.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 25, 2026<span class="tag">Version 2.6.3</span></p>
+    <h2>Easier to find</h2>
+    <ul>
+      <li>The site now has a sitemap for search engines, and the main page has a short description for search results.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 25, 2026<span class="tag">Version 2.6.2</span></p>
+    <h2>"About My Shows" opens the README</h2>
+    <ul>
+      <li>The link at the bottom of the main screen now opens the My Shows README on GitHub in a new tab, as in V1. The guide is still in Settings.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 25, 2026<span class="tag">Version 2.6.1</span></p>
+    <h2>Guide link under your list</h2>
+    <ul>
+      <li>"About My Shows &amp; how to use" is back at the bottom of the main screen, as in V1. It opens the guide.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 25, 2026<span class="tag">Version 2.6.0</span></p>
+    <h2>Watching split into two sections</h2>
+    <ul>
+      <li>Watching now has two headings, like Waiting: <strong>Currently running shows</strong> and <strong>Ended shows I'm binging</strong>.</li>
+      <li>A series is under "Ended" once TVmaze lists it as ended; everything else, including shows waiting to hear about renewal, is under "Currently running". Shows move between them on their own.</li>
+      <li>The order inside each section is unchanged, and the Watching count covers both.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 25, 2026<span class="tag">Version 2.5.0</span></p>
+    <h2>Current shows first, then series you're finishing</h2>
+    <ul>
+      <li>Watching now lists shows still in production first, the one with the most recently released episode at the top.</li>
+      <li>Series that have ended, which you're still working through, come after. Marking an episode watched moves that show to the bottom, so the others work their way back up in turn.</li>
+      <li>Replaces the 2.4.0 order.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 25, 2026<span class="tag">Version 2.4.0</span></p>
+    <h2>New episodes first in Watching</h2>
+    <ul>
+      <li>Watching now lists shows with just one episode waiting (a newly released episode of a show you're caught up on) at the top, most recently aired first.</li>
+      <li>Shows with several episodes waiting follow. Among those, a newly added show goes to the top and a show you've just marked watched moves to the bottom, as before.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 25, 2026<span class="tag">Version 2.3.0</span></p>
+    <h2>Start V2 from a V1 backup</h2>
+    <ul>
+      <li>A My Shows V1 backup file can now be restored into V2: Settings › Backup &amp; restore › Choose backup file. Your shows, progress and suspended shows come across.</li>
+      <li>As with any restore, it replaces your whole V2 list (after you confirm), on all your devices.</li>
+      <li>Shows that can't be imported — ones with no "Watching on" platform (now required), or saved by a much older version of V1 — are left out and listed afterwards with the reason, so you can add them again.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 25, 2026<span class="tag">Version 2.2.0</span></p>
+    <h2>Previous and Next episode</h2>
+    <ul>
+      <li>A show's detail screen now has <strong>Previous episode</strong> and <strong>Next episode</strong> buttons. Previous moves your place back one episode (handy for undoing an accidental "Mark watched"); Next skips forward one episode without watching it.</li>
+      <li>The show moves to the right group automatically, the change syncs to your other devices, and a confirmation shows where you're now up to.</li>
+      <li>The buttons aren't shown for suspended shows; reactivate a show first.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 25, 2026<span class="tag">Version 2.1.1</span></p>
+    <h2>Clearer choices when adding a show</h2>
+    <ul>
+      <li>The "Where are you up to?" choices are now <strong>Starting</strong>, <strong>Season/Episode last watched</strong> and <strong>Caught Up</strong>. Caught Up is still the default.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 25, 2026<span class="tag">Version 2.1.0</span></p>
+    <h2>Easier adding, clearer confirmation</h2>
+    <ul>
+      <li>"Watching on" is now required when adding a show.</li>
+      <li>New "Where are you up to?" choice when adding: <strong>Caught up on everything that's aired</strong> (the default), <strong>Not started</strong>, or <strong>Partway</strong> with the season and episode. Caught up marks every aired episode as watched, so a show waiting for its next season goes straight to Waiting, and a finished series goes to Done.</li>
+      <li>After adding, the confirmation is larger and stays up longer, and the new show is highlighted in the group it landed in. If its episode details can't be loaded, the confirmation says so.</li>
+      <li>The version number now shows under "My Shows"; tap it to open this changelog.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">October 25, 2026<span class="tag">Version 2.0.0</span><span class="tag">V2 release</span></p>
+    <h2>My Shows V2 at v2.myshows.fyi</h2>
+    <ul>
+      <li>A separate app from My Shows V1 (myshows.fyi), which keeps working unchanged. Lists don't carry over from V1.</li>
+      <li>Automatic sync across your devices: your list is kept in your own secret GitHub Gist, created for you the first time you connect with a GitHub token.</li>
+      <li>Changes are saved on the device immediately and reach your gist about two seconds later; switching back to the app picks up changes made on your other devices.</li>
+      <li>The main screen shows one group at a time — Watching, Waiting or Done — with a count on each.</li>
+      <li>Waiting is split into "Waiting for next episode or season" and "Suspended". Done now holds only series that have ended and been watched in full.</li>
+      <li>Search your own list from the main screen, across every group.</li>
+      <li>New bottom bar: Show, Add Show and Settings. Backup &amp; restore, sync, the guide and this changelog are in Settings.</li>
+      <li>After adding a show you're taken to the group it landed in.</li>
+      <li>Sync status is always visible at the top right, with clear fixes for an expired token or a deleted gist.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <p class="entry-date">July 17, 2026<span class="tag">Version 1</span><span class="tag">Public launch</span></p>
     <h2>My Shows is now hosted at myshows.fyi</h2>
     <ul>
       <li>Public launch of the hosted version — free to use, no account required, nothing to install or host yourself.</li>
@@ -102,7 +275,7 @@
   </div>
 
   <footer>
-    <p><a href="/guide/">How to use</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Report an issue</a></p>
+    <p><a href="/guide/">How to use</a> &middot; <a href="/myshows/">Open My Shows</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Report an issue</a></p>
   </footer>
 
 </div>

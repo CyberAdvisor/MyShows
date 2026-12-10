@@ -594,10 +594,6 @@ const TODAY = '2026-07-12';
   assert.match(APP_VERSION, /^\d+\.\d+\.\d+$/, 'APP_VERSION is a semantic version');
   assert.match(APP_VERSION, /^3\./, 'this is My Shows 3');
   // The changelog and guide are the site's pages (../changelog, ../guide).
-  // They describe v3 from build step 2; until then this check is skipped.
-  const WEBSITE_ON_V3 = false;
-  if (!WEBSITE_ON_V3) console.log('Note: changelog/guide version check skipped until build step 2.');
-  else {
   const changelog = require('fs').readFileSync(require('path').join(__dirname, '..', 'changelog', 'index.html'), 'utf8');
   const newest = changelog.match(/class="entry-date">[^<]*<span class="tag">Version ([\d.]+)/);
   assert.ok(newest, 'changelog entries are tagged with a version');
@@ -607,7 +603,6 @@ const TODAY = '2026-07-12';
   const guideVersion = guide.match(/<span id="guide-version">([\d.]+)<\/span>/);
   assert.ok(guideVersion, 'the guide states its version');
   assert.strictEqual(guideVersion[1], APP_VERSION, 'the guide is for the current APP_VERSION');
-  }
 }
 
 // --- LIST-14: Watching order ---
