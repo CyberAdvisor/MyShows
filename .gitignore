@@ -11,3 +11,4 @@ docs/
 # Cloudflare and npm working folders
 .wrangler/
 node_modules/
+marketing/
