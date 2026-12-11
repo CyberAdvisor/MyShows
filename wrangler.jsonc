@@ -5,11 +5,7 @@
 // (draft-myshows-fyi.<account subdomain>.workers.dev); npm run deploy:live
 // makes it the version the Worker serves. workers_dev is off, so no other
 // workers.dev address is public.
-// No routes yet: myshows.fyi's DNS is not on Cloudflare. At launch, add
-//   "routes": [
-//     { "pattern": "myshows.fyi", "custom_domain": true },
-//     { "pattern": "www.myshows.fyi", "custom_domain": true }
-//   ]
+// Routes: myshows.fyi and www.myshows.fyi as custom domains (DNS on Cloudflare since 2026-12-11).
 // worker.js runs first on every request to add the security headers and
 // send www.myshows.fyi to myshows.fyi.
 {
@@ -21,6 +17,10 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
+  "routes": [
+    { "pattern": "myshows.fyi", "custom_domain": true },
+    { "pattern": "www.myshows.fyi", "custom_domain": true }
+  ],
   "workers_dev": false,
   "preview_urls": true
 }
