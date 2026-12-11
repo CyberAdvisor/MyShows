@@ -8,135 +8,22 @@
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
 <title>How to use My Shows</title>
 <meta name="description" content="How to use My Shows: add shows, understand Watching, Waiting and Done, move from v1 or V2, and sync through your own GitHub Gist." />
-<style>
-  :root {
-    --bg: #ffffff;
-    --surface: #f7f7f7;
-    --border: #e0e0e0;
-    --text: #1a1a1a;
-    --text-secondary: #6b6b6b;
-    --text-muted: #9a9a9a;
-    --accent: #0a66c2;
-    --accent-bg: #e8f1fb;
-    --danger: #c02020;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #121212;
-      --surface: #1c1c1c;
-      --border: #333333;
-      --text: #f0f0f0;
-      --text-secondary: #a0a0a0;
-      --text-muted: #777777;
-      --accent: #6db2ff;
-      --accent-bg: #16283b;
-      --danger: #ff6b6b;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    -webkit-font-smoothing: antialiased;
-    line-height: 1.6;
-  }
-  .wrap {
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 32px 20px 80px;
-  }
-  h1 { font-size: 30px; font-weight: 600; margin: 16px 0 6px; }
-  .subhead { font-size: 16px; color: var(--text-secondary); margin: 0 0 16px; }
-  .guide-version { font-size: 14px; color: var(--text-muted); margin: -8px 0 16px; }
-  .guide-version a { color: var(--text-muted); }
-  .toc {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px 20px;
-    margin: 24px 0 44px;
-    font-size: 15px;
-  }
-  .toc p { margin: 0 0 8px; font-weight: 500; color: var(--text-secondary); }
-  .toc ol { margin: 0; padding-left: 20px; }
-  .toc li { margin-bottom: 4px; }
-  h2 { font-size: 22px; font-weight: 600; margin: 52px 0 12px; scroll-margin-top: 20px; }
-  p { margin: 0 0 14px; }
-  ul, ol { margin: 0 0 14px; padding-left: 22px; }
-  li { margin-bottom: 8px; }
-  a { color: var(--accent); }
-  .steps { counter-reset: step; list-style: none; padding-left: 0; }
-  .steps li {
-    counter-increment: step;
-    position: relative;
-    padding-left: 34px;
-    margin-bottom: 14px;
-  }
-  .steps li::before {
-    content: counter(step);
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: var(--accent-bg);
-    color: var(--accent);
-    font-size: 13px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .category-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 14px 18px;
-    margin-bottom: 12px;
-  }
-  .category-card h3 { margin: 0 0 4px; font-size: 16px; }
-  .category-card p { margin: 0; font-size: 14px; color: var(--text-secondary); }
-  .note {
-    background: var(--accent-bg);
-    border-radius: 10px;
-    padding: 12px 16px;
-    font-size: 14px;
-    color: var(--text);
-  }
-  footer {
-    margin-top: 64px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border);
-    font-size: 13px;
-    color: var(--text-muted);
-  }
-  footer a { color: var(--text-secondary); }
-  .site-version { font-size: 13px; color: var(--text-muted, var(--text-secondary)); }
-  nav.topbar { padding: 16px 0; border-bottom: 0.5px solid var(--border); }
-  nav.topbar .topbar-inner { max-width: 960px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 15px; }
-  .brand img { width: 24px; height: 24px; border-radius: 5px; display: block; }
-  .topbar-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-  .topbar-links a { color: var(--text-secondary); text-decoration: none; font-size: 14px; }
-  .topbar-links a:hover, .topbar-links a[aria-current="page"] { color: var(--text); }
-  .topbar-links a.topbar-cta { background: var(--accent); color: #fff; font-weight: 600; padding: 8px 14px; border-radius: 10px; }
-</style>
+<meta name="theme-color" content="#000000" />
+<link rel="stylesheet" href="/site.css" />
 </head>
 <body>
 <nav class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="/"><img src="/images/logo.svg" alt="" />My Shows</a>
+  <div class="wrap wide">
+    <a class="brand" href="/"><img src="/images/logo.svg" width="24" height="24" alt="" />My Shows</a>
     <span class="topbar-links">
-      <a href="/guide/" aria-current="page">How to use</a>
-      <a href="/changelog/">Changelog</a>
+      <a href="/#features">Features</a>
+      <a href="/guide/" aria-current="page">Guide</a>
+      <a href="/#limitations">Limitations</a>
       <a class="topbar-cta" href="/myshows/">Open the app</a>
     </span>
   </div>
 </nav>
-<div class="wrap">
+<main class="page wrap">
 
   <h1>How to use My Shows</h1>
   <p class="subhead">Track every show you're watching and always know what's next. Your list stays on your device, and can sync to all your devices through your own GitHub Gist.</p>
@@ -291,11 +178,38 @@
     <li><strong>Choose backup file</strong> replaces your whole list with the one in the file, after you confirm (on all your devices, if sync is on). Backup files from any version of My Shows work.</li>
   </ul>
 
-  <footer>
-    <p><a href="/myshows/">Open My Shows</a> &middot; <a href="/changelog/">Changelog</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a> &middot; <a href="https://www.reddit.com/r/myshows/" target="_blank" rel="noopener">r/myshows on Reddit</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Report an issue</a></p>
-    <p class="site-version">My Shows <span class="site-version-number">3.0.0</span> &middot; <a href="/changelog/">What&rsquo;s new</a></p>
-  </footer>
+</main>
 
-</div>
+<footer class="site-footer">
+  <div class="wrap wide footer-groups">
+    <div>
+      <h2>Product</h2>
+      <a href="/#features">Features</a>
+      <a href="/#how">How it works</a>
+      <a href="/changelog/">What&rsquo;s new</a>
+      <a href="/myshows/">Open the app</a>
+    </div>
+    <div>
+      <h2>Help</h2>
+      <a href="/guide/">Guide</a>
+      <a href="https://www.reddit.com/r/myshows/" target="_blank" rel="noopener">r/myshows on Reddit</a>
+      <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Report an issue</a>
+    </div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a>
+      <a href="https://github.com/CyberAdvisor/MyShows#hosting-your-own-copy" target="_blank" rel="noopener">Your own copy</a>
+      <a href="https://ko-fi.com/Z8O623D716" target="_blank" rel="noopener">Donate</a>
+    </div>
+  </div>
+  <div class="wrap wide footer-line">
+    <a href="/#limitations">Limitations</a>
+    <a href="/#privacy">Privacy</a>
+    <a href="https://www.tvmaze.com" target="_blank" rel="noopener">Powered by TVmaze</a>
+    <a href="https://github.com/CyberAdvisor/MyShows/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>
+    <span class="site-version">My Shows <span class="site-version-number">3.0.0</span></span>
+    <span>A free &ldquo;My&rdquo; utility from <a href="https://michaellines.fyi/tools">Michael Lines</a></span>
+  </div>
+</footer>
 </body>
 </html>

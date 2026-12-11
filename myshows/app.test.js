@@ -2165,6 +2165,7 @@ async function testCommunityLinkAndLogo() {
   assert.strictEqual(env.doc.getElementById('home-link').textContent, 'My Shows');
   assert.ok(env.doc.querySelector('link[rel="apple-touch-icon"][href="/images/apple-touch-icon.png"]'), 'Home Screen icon');
   assert.ok(!env.doc.querySelector('link[rel="manifest"]'), 'no manifest: a Home Screen app keeps Safari storage');
+  assert.deepEqual([...env.doc.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content), ['#F2F2F7', '#000000'], 'theme-color for light and dark');
   click(env, 'tab-settings');
   await wait(5);
   const link = env.doc.getElementById('community-link');

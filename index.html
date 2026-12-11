@@ -8,201 +8,8 @@
 <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
 <title>My Shows — a free, private TV show tracker</title>
 <meta name="description" content="Keep track of what to watch next. Free, no install, no account needed. Optional sync across your devices through your own GitHub Gist." />
-<style>
-  :root {
-    --bg: #ffffff;
-    --surface: #f7f7f7;
-    --border: #e0e0e0;
-    --text: #1a1a1a;
-    --text-secondary: #6b6b6b;
-    --text-muted: #9a9a9a;
-    --accent: #0a66c2;
-    --accent-bg: #e8f1fb;
-    --danger: #c02020;
-    --danger-bg: #fbeaea;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #121212;
-      --surface: #1c1c1c;
-      --border: #333333;
-      --text: #f0f0f0;
-      --text-secondary: #a0a0a0;
-      --text-muted: #777777;
-      --accent: #6db2ff;
-      --accent-bg: #16283b;
-      --danger: #ff6b6b;
-      --danger-bg: #2a1616;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    -webkit-font-smoothing: antialiased;
-    line-height: 1.6;
-  }
-  .wrap {
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 32px 20px 80px;
-  }
-  .eyebrow {
-    font-size: 13px;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin: 0 0 8px;
-  }
-  h1 {
-    font-size: 34px;
-    font-weight: 600;
-    margin: 0 0 12px;
-    line-height: 1.2;
-  }
-  .tagline {
-    font-size: 18px;
-    color: var(--text-secondary);
-    margin: 0 0 32px;
-  }
-  h2 {
-    font-size: 21px;
-    font-weight: 600;
-    margin: 48px 0 12px;
-  }
-  h3 {
-    font-size: 16px;
-    font-weight: 600;
-    margin: 20px 0 6px;
-  }
-  p { margin: 0 0 14px; }
-  .lede { font-size: 17px; }
-  ul, ol { margin: 0 0 14px; padding-left: 22px; }
-  li { margin-bottom: 8px; }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  .cta {
-    display: inline-block;
-    background: var(--accent);
-    color: #fff;
-    font-size: 16px;
-    font-weight: 500;
-    padding: 14px 28px;
-    border-radius: 10px;
-    text-decoration: none;
-    margin: 8px 0 4px;
-  }
-  .cta:hover { text-decoration: none; opacity: 0.92; }
-  .cta-row { margin: 28px 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-  .fine-print {
-    font-size: 13px;
-    color: var(--text-muted);
-    margin: 10px 0 0;
-  }
-  .card-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 12px;
-    margin: 20px 0;
-  }
-  @media (max-width: 560px) {
-    .card-grid { grid-template-columns: 1fr; }
-  }
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 16px;
-  }
-  .card p { margin: 0; font-size: 14px; color: var(--text-secondary); }
-  .card h3 { margin: 0 0 6px; }
-  .steps { counter-reset: step; list-style: none; padding-left: 0; }
-  .steps li {
-    counter-increment: step;
-    position: relative;
-    padding-left: 34px;
-    margin-bottom: 14px;
-  }
-  .steps li::before {
-    content: counter(step);
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: var(--accent-bg);
-    color: var(--accent);
-    font-size: 13px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .limitations {
-    background: var(--danger-bg);
-    border: 1px solid var(--danger);
-    border-radius: 12px;
-    padding: 18px 20px 6px;
-  }
-  .limitations h2 { margin-top: 0; color: var(--danger); font-size: 19px; }
-  .limitations li { color: var(--text); }
-  .limitations strong { color: var(--danger); }
-  .disclaimer {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 18px 20px 6px;
-  }
-  .disclaimer h2 { margin-top: 0; font-size: 19px; }
-  .disclaimer li { color: var(--text-secondary); font-size: 14px; }
-  .donate-badge { margin: 4px 0 20px; }
-  /* Two v2 screenshots side by side; stacked on narrow phones. */
-  .preview-pair {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin: 32px 0 8px;
-  }
-  @media (max-width: 480px) {
-    .preview-pair { grid-template-columns: 1fr; }
-  }
-  .preview-shot {
-    width: 100%;
-    height: auto;
-    display: block;
-    border: 6px solid #1C1C1E;      /* a phone's frame, as on My Books' page */
-    border-radius: 30px;
-    background: #000;
-  }
-  .preview-caption {
-    text-align: center;
-    font-size: 13px;
-    color: var(--text-muted);
-    margin: 0 0 8px;
-  }
-  footer {
-    margin-top: 64px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border);
-    font-size: 13px;
-    color: var(--text-muted);
-  }
-  footer a { color: var(--text-secondary); }
-  footer .links { margin-bottom: 8px; }
-  footer .links a { margin-right: 16px; }
-  .site-version { font-size: 13px; color: var(--text-muted, var(--text-secondary)); }
-  nav.topbar { padding: 16px 0; border-bottom: 0.5px solid var(--border); }
-  nav.topbar .topbar-inner { max-width: 960px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 15px; }
-  .brand img { width: 24px; height: 24px; border-radius: 5px; display: block; }
-  .topbar-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-  .topbar-links a { color: var(--text-secondary); text-decoration: none; font-size: 14px; }
-  .topbar-links a:hover, .topbar-links a[aria-current="page"] { color: var(--text); }
-  .topbar-links a.topbar-cta { background: var(--accent); color: #fff; font-weight: 600; padding: 8px 14px; border-radius: 10px; }
-</style>
+<meta name="theme-color" content="#000000" />
+<link rel="stylesheet" href="/site.css" />
 <!-- Visit counting: GoatCounter (myshowsfyi.goatcounter.com). count.js is
      served from this site (js/goatcounter/, see PINNED.md there); only the
      count goes to GoatCounter. No cookies. Kept in the head: no script tag
@@ -212,119 +19,170 @@
 </head>
 <body>
 <nav class="topbar">
-  <div class="topbar-inner">
-    <a class="brand" href="/"><img src="/images/logo.svg" alt="" />My Shows</a>
+  <div class="wrap wide">
+    <a class="brand" href="/"><img src="/images/logo.svg" width="24" height="24" alt="" />My Shows</a>
     <span class="topbar-links">
-      <a href="/guide/">How to use</a>
-      <a href="/changelog/">Changelog</a>
+      <a href="/#features">Features</a>
+      <a href="/guide/">Guide</a>
+      <a href="/#limitations">Limitations</a>
       <a class="topbar-cta" href="/myshows/">Open the app</a>
     </span>
   </div>
 </nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">My Shows 3.0</div>
+    <h1>Always know what episode to watch next.</h1>
+    <p class="lede">
+      Free. No install. No account needed. Search for a show, tell it where you left off, and it
+      tells you what's next, on your phone, tablet or computer, with the same list on each if you
+      turn on sync. It's free for everyone to use, though donations to help fund minimal running
+      costs are always welcome.
+    </p>
+    <div class="kofi">
+      <a class="kofi-link" href="https://ko-fi.com/Z8O623D716" target="_blank" rel="noopener">Support My Shows on Ko-fi</a>
+    </div>
+    <a class="cta" href="/myshows/">Open My Shows &rarr;</a>
+    <div class="cta-note">
+      Opens straight in your browser. Works on phone, tablet, or desktop, with nothing to sign up for.
+      New to it? The <a href="/guide/">Guide</a> explains everything it does.
+    </div>
+    <div class="cta-note">
+      Used My Shows before? Your list comes with you: <a href="/guide/#from-v1">from the original My Shows</a>
+      automatically, <a href="/guide/#from-v2">from My Shows V2</a> by pasting your GitHub token once.
+    </div>
+  </div>
+</header>
+
 <div class="wrap">
-
-  <p class="eyebrow">My Shows 3.0</p>
-  <h1>Always know what episode to watch next.</h1>
-  <p class="tagline">Free. No install. No account needed. Sync across your devices through your own GitHub account if you want it.</p>
-
-  <p class="lede">My Shows is a simple TV episode tracker: search for a show, tell it where you left off, and it tells you what's next — on your phone, tablet, or computer, with the same list on each if you turn on sync. It's free for everyone to use and there's nothing to pay for, though donations to help fund my minimal costs are always welcome.</p>
-  <p class="donate-badge"><a href='https://ko-fi.com/Z8O623D716' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi6.png?v=6' border='0' alt='Buy Me a Coffee at ko-fi.com' /></a></p>
-
-  <div class="cta-row">
-    <a class="cta" href="/myshows/">Start tracking your shows →</a>
+  <div class="screens">
+    <figure>
+      <img src="images/app-list.png" width="780" height="1688" alt="My Shows on an iPhone: your shows with posters, split into Watching, Waiting and Done, with Mark watched on each">
+      <figcaption>Your shows</figcaption>
+    </figure>
+    <figure>
+      <img src="images/app-show.png" width="780" height="1688" alt="A show's page in My Shows: the next episode with its picture, air date, runtime, episodes and seasons left, synopsis and Mark watched">
+      <figcaption>A show's next episode</figcaption>
+    </figure>
   </div>
-  <p class="fine-print">Opens straight in your browser. Works on phone, tablet, or desktop, with nothing to sign up for. To keep the same list on every device, you can turn on sync with a free GitHub account. New to it? The <a href="/guide/">how-to-use guide</a> covers everything.</p>
-  <p class="fine-print">Used My Shows before? Your list comes with you: <a href="/guide/#from-v1">from the original My Shows</a> automatically, <a href="/guide/#from-v2">from My Shows V2</a> by pasting your GitHub token once.</p>
+</div>
 
-  <div class="preview-pair">
-    <img class="preview-shot" src="images/app-list.png" width="780" height="1688" alt="My Shows on an iPhone: your shows with posters, split into Watching, Waiting and Done, with Mark watched on each" />
-    <img class="preview-shot" src="images/app-show.png" width="780" height="1688" alt="A show's page in My Shows: the next episode with its picture, air date, runtime, episodes and seasons left, synopsis and Mark watched" />
-  </div>
-  <p class="preview-caption">Your shows, and a show's next episode</p>
-
-  <h2>Nothing to install. Nothing to host.</h2>
-  <p>This isn't an app you download, and it isn't something you have to set up a server for. It's a single web page that runs entirely in your browser. Open the link, use it, and (optionally) add it to your home screen for quick access — that's just a bookmark shortcut, not a real installation. There's nothing to build, deploy, update, or maintain on your end.</p>
-
-  <div class="card-grid">
-    <div class="card">
-      <h3>Free</h3>
-      <p>No subscription, no ads, no in-app purchases. It costs nothing to use because it costs almost nothing to run.</p>
-    </div>
-    <div class="card">
-      <h3>No install</h3>
-      <p>It's a web page, not an app store download. Open it in any modern browser and it works immediately.</p>
-    </div>
-    <div class="card">
-      <h3>No hosting to set up</h3>
-      <p>It's already hosted. You don't need your own server or domain. Optional sync uses a free gist in your own GitHub account, not a server of mine.</p>
+<section id="features">
+  <div class="wrap">
+    <h2>Nothing to install. Nothing to host.</h2>
+    <p class="muted">
+      This isn't an app store download, and there's no server to set up. My Shows is a single web
+      page that runs entirely in your browser. Open the link and use it, and add it to your Home
+      Screen if you like. There's nothing to build, deploy, update, or maintain on your end.
+    </p>
+    <div class="feature-grid">
+      <div class="card">
+        <h3>Free</h3>
+        <p>No subscription, no ads, no in-app purchases. It costs nothing to use because it costs almost nothing to run.</p>
+      </div>
+      <div class="card">
+        <h3>No account</h3>
+        <p>Nothing to sign up for. Sync is optional, and uses a free gist in your own GitHub account, not a server of mine.</p>
+      </div>
+      <div class="card">
+        <h3>No hosting to set up</h3>
+        <p>It's already hosted. You don't need your own server, domain, or technical setup of any kind.</p>
+      </div>
     </div>
   </div>
+</section>
 
-  <h2>How it works</h2>
-  <ol class="steps">
-    <li>Search for a show by name. Show data comes from <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a>, a free public TV database.</li>
-    <li>Tell it where you're up to: starting fresh, a specific season and episode, or caught up.</li>
-    <li>It tells you exactly what to watch next, and sorts your shows into Watching (currently running shows, and ended shows you're binging), Waiting (caught up and waiting for the next episode or season, or suspended), and Done.</li>
-    <li>Tap "Mark watched" and it moves on to the next episode automatically.</li>
-    <li>Optional: in Settings › Sync, connect once with a GitHub token that has only the gist scope. My Shows keeps your list in a gist in your GitHub account. On your other devices, connect with a token from the same account and your list loads. The "✓ Synced" badge at the top confirms your gist has your latest changes.</li>
-  </ol>
-  <p><a href="/guide/">See the full how-to-use guide →</a> (adding a show, Watching / Waiting / Done, suspending vs. deleting a series, moving from v1 or V2, and setting up sync.)</p>
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li>Search for a show by name. Show data comes from <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a>, a free public TV database.</li>
+      <li>Tell it where you're up to: starting fresh, a specific season and episode, or caught up.</li>
+      <li>It tells you exactly what to watch next, and sorts your shows into Watching (currently running shows, and ended shows you're binging), Waiting (caught up and waiting for the next episode or season, or suspended), and Done.</li>
+      <li>Tap "Mark watched" and it moves on to the next episode automatically.</li>
+      <li>Optional: in Settings › Sync, connect once with a GitHub token that has only the gist scope. My Shows keeps your list in a gist in your GitHub account. On your other devices, connect with a token from the same account and your list loads. The "✓ Synced" badge at the bottom left confirms your gist has your latest changes.</li>
+    </ol>
+    <p><a href="/guide/">Read the Guide &rarr;</a> for adding a show, Watching / Waiting / Done, suspending or deleting a series, moving from v1 or V2, and setting up sync.</p>
+  </div>
+</section>
 
-  <h2>Your data stays yours</h2>
-  <p>There's no My Shows server or database storing your watch list. Your list is saved in your browser on your device. If you turn on sync, it's also kept in a secret gist in your own GitHub account. Secret gists aren't listed publicly or searchable, but anyone who has a gist's exact link can open it, so don't share that link. Your token is stored only on the device where you entered it. For your list, the app talks only to TVmaze for show and episode information and, with sync on, to GitHub — your list is never sent to me. This page and the app count visits with GoatCounter, which records the page, the page you came from, your browser, screen size and country, sets no cookies and never sees your list.</p>
+<section id="privacy">
+  <div class="wrap">
+    <h2>Your data stays yours</h2>
+    <p class="muted">There's no My Shows server or database storing your watch list. Your list is saved in your browser on your device. If you turn on sync, it's also kept in a secret gist in your own GitHub account. Secret gists aren't listed publicly or searchable, but anyone who has a gist's exact link can open it, so don't share that link. Your token is stored only on the device where you entered it. For your list, the app talks only to TVmaze for show and episode information and, with sync on, to GitHub — your list is never sent to me. This page and the app count visits with GoatCounter, which records the page, the page you came from, your browser, screen size and country, sets no cookies and never sees your list.</p>
+  </div>
+</section>
 
-  <h2>Used My Shows before?</h2>
-  <p>My Shows 3 brings the earlier versions together at one address, and your list comes with you.</p>
-  <ul>
-    <li><strong>Original My Shows (v1):</strong> nothing to do. Open My Shows on the same device and your list is brought across the first time, including shows with no "Watching on" platform. The original copy on the device isn't changed.</li>
-    <li><strong>My Shows V2:</strong> open My Shows, go to <strong>Settings › Sync</strong> and paste your GitHub token once on each device. Your list loads from the same gist.</li>
-  </ul>
-  <p>See <a href="/guide/#from-v1">the guide</a> for the details.</p>
-
-  <div class="limitations">
-    <h2>Limitations — read this before you rely on it</h2>
-    <ul>
-      <li><strong>Without sync, your list is on one device only.</strong> iOS can clear a website's local storage at any time, so keep a backup file or turn on sync.</li>
-      <li><strong>Sync needs a GitHub account and token.</strong> If your token expires or is revoked, the app keeps working on that device but stops syncing until you enter a new one.</li>
-      <li><strong>Edits on two devices are combined, not merged in detail.</strong> If two devices change the list before either has synced, every show is kept, but for a show changed on both, the copy already in your gist wins. A show deleted on one device can come back.</li>
-      <li><strong>Your gist is your safety net, not a guarantee.</strong> If a device loses its data, your list comes back from your gist when you reconnect. If the gist itself is deleted or your GitHub account is lost, so is that copy.</li>
-      <li><strong>Extra backups are manual.</strong> You can also download a backup file from Settings › Backup &amp; restore, but only when you choose to.</li>
-      <li><strong>No notifications.</strong> Nothing will alert you when a new episode airs — you have to open the page to check.</li>
-      <li><strong>Depends on TVmaze's data.</strong> If a show isn't in TVmaze's database, or its episode data has gaps, that carries through here too.</li>
+<section id="upgrading">
+  <div class="wrap">
+    <h2>Used My Shows before?</h2>
+    <p class="muted">My Shows 3 brings the earlier versions together at one address, and your list comes with you.</p>
+    <ul class="plain muted">
+      <li><strong class="lead-in">Original My Shows (v1):</strong> nothing to do. Open My Shows on the same device and your list is brought across the first time, including shows with no "Watching on" platform. The original copy on the device isn't changed.</li>
+      <li><strong class="lead-in">My Shows V2:</strong> open My Shows, go to <strong>Settings › Sync</strong> and paste your GitHub token once on each device. Your list loads from the same gist.</li>
     </ul>
+    <p class="muted">See <a href="/guide/#from-v1">the Guide</a> for the details.</p>
   </div>
+</section>
 
-  <div class="disclaimer">
-    <h2>No guarantees</h2>
-    <p>This is a free, independently-run hobby project, not a commercial product with a service agreement. It's offered as-is, with none of the following guaranteed:</p>
-    <ul>
-      <li><strong>Availability.</strong> The site could go down temporarily, change, or be discontinued entirely at any time, without notice.</li>
-      <li><strong>Data accuracy.</strong> Show and episode information comes from TVmaze's free public database and isn't independently verified — errors, gaps, or delays in their data carry through here.</li>
-      <li><strong>Data preservation.</strong> Your list lives in your browser and, with sync on, in your own GitHub gist. There's no My Shows server-side backup to recover it from if those are lost.</li>
-      <li><strong>Fitness for any particular purpose.</strong> Use it because it's useful to you, not because it's promised to work a certain way.</li>
+<section id="limitations">
+  <div class="wrap">
+    <h2>Limitations &mdash; read this before you rely on it</h2>
+    <ul class="plain muted">
+      <li><strong class="lead-in">Without sync, your list is on one device only.</strong> iOS can clear a website's local storage at any time, so keep a backup file or turn on sync.</li>
+      <li><strong class="lead-in">Sync needs a GitHub account and token.</strong> If your token expires or is revoked, the app keeps working on that device but stops syncing until you enter a new one.</li>
+      <li><strong class="lead-in">Edits on two devices are combined, not merged in detail.</strong> If two devices change the list before either has synced, every show is kept, but for a show changed on both, the copy already in your gist wins. A show deleted on one device can come back.</li>
+      <li><strong class="lead-in">Your gist is your safety net, not a guarantee.</strong> If a device loses its data, your list comes back from your gist when you reconnect. If the gist itself is deleted or your GitHub account is lost, so is that copy.</li>
+      <li><strong class="lead-in">Extra backups are manual.</strong> You can also download a backup file from Settings › Backup &amp; restore, but only when you choose to.</li>
+      <li><strong class="lead-in">No notifications.</strong> Nothing will alert you when a new episode airs — you have to open the page to check.</li>
+      <li><strong class="lead-in">Depends on TVmaze's data.</strong> If a show isn't in TVmaze's database, or its episode data has gaps, that carries through here too.</li>
     </ul>
-    <p>Use it at your own discretion. If any of this matters a lot to you, keep your own backups (see above) and don't treat this as your only record of what you've watched.</p>
+    <h3>No guarantees</h3>
+    <p class="muted">This is a free, independently-run hobby project, not a commercial product with a service agreement. It's offered as-is, with none of the following guaranteed:</p>
+    <ul class="plain muted">
+      <li><strong class="lead-in">Availability.</strong> The site could go down temporarily, change, or be discontinued entirely at any time, without notice.</li>
+      <li><strong class="lead-in">Data accuracy.</strong> Show and episode information comes from TVmaze's free public database and isn't independently verified — errors, gaps, or delays in their data carry through here.</li>
+      <li><strong class="lead-in">Data preservation.</strong> Your list lives in your browser and, with sync on, in your own GitHub gist. There's no My Shows server-side backup to recover it from if those are lost.</li>
+      <li><strong class="lead-in">Fitness for any particular purpose.</strong> Use it because it's useful to you, not because it's promised to work a certain way.</li>
+    </ul>
+    <p class="muted">Use it at your own discretion. If any of this matters a lot to you, keep your own backups (see above) and don't treat this as your only record of what you've watched.</p>
   </div>
+</section>
 
-  <div class="cta-row">
-    <a class="cta" href="/myshows/">Start tracking your shows →</a>
-  </div>
-  <p class="fine-print">New to it? See the <a href="/guide/">how-to-use guide</a>.</p>
+<div class="wrap closing"><a class="cta" href="/myshows/">Open My Shows &rarr;</a>
+<div class="fine">My Shows is a free &ldquo;My&rdquo; utility from Michael Lines &mdash; see his books and other projects at <a href="https://michaellines.fyi/">michaellines.fyi</a>. Questions, tips and ideas are welcome in <a href="https://www.reddit.com/r/myshows/" target="_blank" rel="noopener">r/myshows</a>; found a bug? <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Open an issue</a>. The code is open source: see <a href="https://github.com/CyberAdvisor/MyShows#hosting-your-own-copy" target="_blank" rel="noopener">Your own copy</a> if you'd rather run your own.</div></div>
 
-  <footer>
-    <div class="links">
-      <a href="/guide/">How to use</a>
-      <a href="/changelog/">Changelog</a>
-      <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a>
-      <a href="https://www.tvmaze.com" target="_blank" rel="noopener">Powered by TVmaze</a>
-      <a href="https://www.reddit.com/r/myshows/" target="_blank" rel="noopener">Community on Reddit</a>
+<footer class="site-footer">
+  <div class="wrap wide footer-groups">
+    <div>
+      <h2>Product</h2>
+      <a href="/#features">Features</a>
+      <a href="/#how">How it works</a>
+      <a href="/changelog/">What&rsquo;s new</a>
+      <a href="/myshows/">Open the app</a>
+    </div>
+    <div>
+      <h2>Help</h2>
+      <a href="/guide/">Guide</a>
+      <a href="https://www.reddit.com/r/myshows/" target="_blank" rel="noopener">r/myshows on Reddit</a>
       <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Report an issue</a>
     </div>
-    <p>Built and maintained by one person as a free hobby project. Questions, tips and ideas are welcome in <a href="https://www.reddit.com/r/myshows/" target="_blank" rel="noopener">r/myshows</a> on Reddit. Found a bug? <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Open an issue on GitHub</a>.</p>
-    <p>The code is open source. If you'd rather run your own private copy instead of using this hosted one, you can — see the source repository for instructions.</p>
-    <p class="site-version">My Shows <span class="site-version-number">3.0.0</span> &middot; <a href="/changelog/">What&rsquo;s new</a></p>
-  </footer>
-
-</div>
+    <div>
+      <h2>Project</h2>
+      <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a>
+      <a href="https://github.com/CyberAdvisor/MyShows#hosting-your-own-copy" target="_blank" rel="noopener">Your own copy</a>
+      <a href="https://ko-fi.com/Z8O623D716" target="_blank" rel="noopener">Donate</a>
+    </div>
+  </div>
+  <div class="wrap wide footer-line">
+    <a href="/#limitations">Limitations</a>
+    <a href="/#privacy">Privacy</a>
+    <a href="https://www.tvmaze.com" target="_blank" rel="noopener">Powered by TVmaze</a>
+    <a href="https://github.com/CyberAdvisor/MyShows/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>
+    <span class="site-version">My Shows <span class="site-version-number">3.0.0</span></span>
+    <span>A free &ldquo;My&rdquo; utility from <a href="https://michaellines.fyi/tools">Michael Lines</a></span>
+  </div>
+</footer>
 </body>
 </html>

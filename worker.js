@@ -7,7 +7,7 @@
 // npm test fails if it is out of date). Inline styles are allowed because
 // the app sets style attributes. Outside hosts: TVmaze (show data and
 // images), GitHub (optional sync), GoatCounter (visit counts; its count.js
-// is served from this site) and the Ko-fi button image. Cloudflare's
+// is served from this site). Cloudflare's
 // Insights script (static.cloudflareinsights.com) is not allowed, on
 // purpose: its console error is expected.
 import cspHashes from "./csp-hashes.json";
@@ -16,7 +16,7 @@ const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self' " + cspHashes.script.map((h) => `'${h}'`).join(" "),
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https://static.tvmaze.com https://myshowsfyi.goatcounter.com https://storage.ko-fi.com",
+  "img-src 'self' data: https://static.tvmaze.com https://myshowsfyi.goatcounter.com",
   "connect-src 'self' https://api.tvmaze.com https://api.github.com https://gist.githubusercontent.com https://myshowsfyi.goatcounter.com",
   "object-src 'none'",
   "frame-ancestors 'none'",

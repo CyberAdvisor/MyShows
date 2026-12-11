@@ -3,6 +3,7 @@
 # files (README, tests, notes, Worker code) are never published.
 /*
 !/index.html
+!/site.css
 !/myshows/
 /myshows/*
 !/myshows/index.html
