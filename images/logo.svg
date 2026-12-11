@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>My Shows</title>
+  <rect width="512" height="512" fill="#2F5DA8"/>
+  <g transform="translate(256 262) scale(0.82) translate(-256 -262)" fill="none" stroke="#FFFFFF" stroke-width="32" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M256 156 L170 56 M256 156 L342 56"/>
+    <rect x="88" y="156" width="336" height="250" rx="48"/>
+    <path d="M226 222 L310 281 L226 340 Z" fill="#FFFFFF"/>
+  </g>
+</svg>

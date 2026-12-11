@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="/images/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
 <title>Changelog — My Shows</title>
 <meta name="description" content="What's changed in My Shows, newest first: My Shows 3, and the V2 and v1 releases it brings together." />
 <style>
@@ -40,10 +43,8 @@
   .wrap {
     max-width: 640px;
     margin: 0 auto;
-    padding: 48px 20px 80px;
+    padding: 32px 20px 80px;
   }
-  .back-link { font-size: 14px; color: var(--text-secondary); text-decoration: none; }
-  .back-link:hover { text-decoration: underline; }
   h1 { font-size: 28px; font-weight: 600; margin: 16px 0 6px; }
   .subhead { font-size: 15px; color: var(--text-secondary); margin: 0 0 40px; }
   .entry { margin-bottom: 36px; }
@@ -78,12 +79,30 @@
     color: var(--text-muted);
   }
   footer a { color: var(--text-secondary); }
+  .site-version { font-size: 13px; color: var(--text-muted, var(--text-secondary)); }
+  nav.topbar { padding: 16px 0; border-bottom: 0.5px solid var(--border); }
+  nav.topbar .topbar-inner { max-width: 960px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 15px; }
+  .brand img { width: 24px; height: 24px; border-radius: 5px; display: block; }
+  .topbar-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .topbar-links a { color: var(--text-secondary); text-decoration: none; font-size: 14px; }
+  .topbar-links a:hover, .topbar-links a[aria-current="page"] { color: var(--text); }
+  .topbar-links a.topbar-cta { background: var(--accent); color: #fff; font-weight: 600; padding: 8px 14px; border-radius: 10px; }
 </style>
 </head>
 <body>
+<nav class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/"><img src="/images/logo.svg" alt="" />My Shows</a>
+    <span class="topbar-links">
+      <a href="/guide/">How to use</a>
+      <a href="/changelog/" aria-current="page">Changelog</a>
+      <a class="topbar-cta" href="/myshows/">Open the app</a>
+    </span>
+  </div>
+</nav>
 <div class="wrap">
 
-  <a class="back-link" href="/">&larr; My Shows</a>
   <h1>Changelog</h1>
   <p class="subhead">What's changed in My Shows, newest first. My Shows 3 brings together the original My Shows (v1) and My Shows V2, so their history is here too.</p>
 
@@ -101,6 +120,9 @@
       <li>If the copy of your list on a device is damaged, that device can't send it to your gist until it has read the gist again, even if it was offline when it opened.</li>
       <li>Typing in Add Show is more reliable: results for an earlier search no longer replace the results for what you've typed since.</li>
       <li>Text containing quotation marks is shown correctly in every field.</li>
+      <li>A new logo, an old TV with rabbit ears, as the Home Screen icon and on every page.</li>
+      <li>A new look, matching My Books: show posters in the list, grouped panels, a bottom bar with Add Show and Settings, and the version and sync status at the bottom left. It follows your device’s light or dark setting.</li>
+      <li>Questions and ideas now have a home: <a href="https://www.reddit.com/r/myshows/">r/myshows</a> on Reddit, linked from Settings.</li>
       <li>Visits are now counted with GoatCounter instead of Statcounter. It sets no cookies and never sees your list.</li>
     </ul>
   </div>
@@ -276,7 +298,8 @@
   </div>
 
   <footer>
-    <p><a href="/guide/">How to use</a> &middot; <a href="/myshows/">Open My Shows</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Report an issue</a></p>
+    <p><a href="/guide/">How to use</a> &middot; <a href="/myshows/">Open My Shows</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a> &middot; <a href="https://www.reddit.com/r/myshows/" target="_blank" rel="noopener">r/myshows on Reddit</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Report an issue</a></p>
+    <p class="site-version">My Shows <span class="site-version-number">3.0.0</span> &middot; <a href="/changelog/">What&rsquo;s new</a></p>
   </footer>
 
 </div>

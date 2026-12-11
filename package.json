@@ -5,6 +5,7 @@
     "csp": "node scripts/csp-hashes.mjs --write",
     "test": "node scripts/csp-hashes.mjs && NODE_PATH=${NODE_PATH:-$HOME/.local/share/myshows-test-deps/node_modules} sh -c 'node myshows/logic.test.js && node myshows/app.test.js'",
     "check:site": "NODE_PATH=${NODE_PATH:-$HOME/.local/share/myshows-test-deps/node_modules} node scripts/check-site.mjs",
+    "screenshots": "NODE_PATH=${NODE_PATH:-$HOME/.local/share/myshows-test-deps/node_modules} node scripts/screenshots.mjs",
     "deploy:draft": "npm test && npx --yes wrangler@4.173.0 versions upload --preview-alias draft",
     "deploy:live": "npm test && npx --yes wrangler@4.173.0 deploy"
   }

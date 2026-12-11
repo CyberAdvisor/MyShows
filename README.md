@@ -1,6 +1,6 @@
-# My Shows
+# <img src="images/logo.svg" alt="" width="32" height="32" align="top"> My Shows
 
-A simple TV episode tracker: keep a list of shows you're watching, mark episodes watched, and always see what's next. Your list stays on your device, and can sync to all your devices through your own GitHub Gist.
+A free, private TV show tracker: keep a list of shows you're watching, mark episodes watched, and always see what's next. Your list stays on your device, and can sync to all your devices through your own GitHub Gist.
 
 Hosted at **https://myshows.fyi** (the app itself is at https://myshows.fyi/myshows/)
 
@@ -18,15 +18,19 @@ My Shows 3 brings together the original My Shows (v1, at myshows.fyi/myshows/) a
 ## What it does
 
 <p align="center">
-  <img src="screenshots/watching.png" width="280" valign="top" alt="The Watching list, split into currently running shows and ended shows being binged">
-  &nbsp;&nbsp;
-  <img src="screenshots/show-detail.png" width="280" valign="top" alt="A show's detail screen with the next episode, where you're watching it, and Mark watched">
+  <img src="screenshots/list.png" width="240" valign="top" alt="Your shows with posters, split into Watching, Waiting and Done, with Mark watched on each">
+  &nbsp;
+  <img src="screenshots/show.png" width="240" valign="top" alt="A show's page: the next episode with its picture, air date, runtime, episodes and seasons left, synopsis and Mark watched">
 </p>
-<p align="center"><em>Your shows, split into what's on now and what you're binging &nbsp;·&nbsp; Every episode, with where you're up to</em></p>
+<p align="center"><em>Your shows, split into what's on now and what you're binging &nbsp;·&nbsp; A show's next episode</em></p>
 <p align="center">
-  <img src="screenshots/couldnt-load.png" width="280" valign="top" alt="The Couldn't load section at the top of the list, naming a show TVmaze couldn't supply and a show whose episodes changed on TVmaze">
+  <img src="screenshots/add.png" width="240" valign="top" alt="Add Show: search TVmaze, pick the show, say where you watch it and where you're up to">
+  &nbsp;
+  <img src="screenshots/settings.png" width="240" valign="top" alt="Settings: optional sync, backup and restore, the guide, what's new, and r/myshows for questions and ideas">
 </p>
-<p align="center"><em>If a show can't be loaded, it's named, not hidden, so you can retry or fix it</em></p>
+<p align="center"><em>Add a show in a few taps &nbsp;·&nbsp; Settings, with sync optional</em></p>
+
+The screenshots are taken with `npm run screenshots -- <base URL>` (Playwright, live TVmaze data).
 
 - **Add a show** by searching (data comes from [TVmaze](https://www.tvmaze.com), a free public TV database — no TVmaze account or API key needed)
 - **Say where you're up to** when you add a show: **Starting**, **Season/Episode last watched**, or **Caught Up** (the default — every aired episode is marked watched). The app figures out what's next and puts the show in the right group
@@ -42,7 +46,7 @@ My Shows 3 brings together the original My Shows (v1, at myshows.fyi/myshows/) a
 - **See which show didn't load**: if TVmaze can't supply a show, it's listed by name so you can retry it, or delete it if TVmaze no longer has it
 - **Optional sync** through a secret gist in your own GitHub account
 
-The version number is shown under "My Shows" on every screen; tap it to see the changelog. The [guide](https://myshows.fyi/guide/) says which version it describes.
+The version number is shown at the bottom left of every screen; tap it to see the changelog. The [guide](https://myshows.fyi/guide/) says which version it describes.
 
 ## Sync (optional)
 
@@ -130,3 +134,8 @@ node myshows/app.test.js
 
 - No notifications when a new episode airs — you have to open the app to check
 - Relies entirely on TVmaze's data — if a show isn't in their database, or their episode/special data has gaps, that carries through to the app
+
+## Questions, ideas and bugs
+
+- Questions, tips and ideas: [r/myshows](https://www.reddit.com/r/myshows/) on Reddit.
+- Bugs: [GitHub Issues](https://github.com/CyberAdvisor/MyShows/issues).

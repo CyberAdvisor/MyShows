@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>My Shows — a free, private TV episode tracker</title>
+<link rel="icon" href="/images/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
+<title>My Shows — a free, private TV show tracker</title>
 <meta name="description" content="Keep track of what to watch next. Free, no install, no account needed. Optional sync across your devices through your own GitHub Gist." />
 <style>
   :root {
@@ -44,7 +47,7 @@
   .wrap {
     max-width: 640px;
     margin: 0 auto;
-    padding: 48px 20px 80px;
+    padding: 32px 20px 80px;
   }
   .eyebrow {
     font-size: 13px;
@@ -93,15 +96,6 @@
   }
   .cta:hover { text-decoration: none; opacity: 0.92; }
   .cta-row { margin: 28px 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-  .top-nav {
-    display: flex;
-    justify-content: flex-end;
-    gap: 20px;
-    font-size: 14px;
-    margin: 0 0 20px;
-  }
-  .top-nav a { color: var(--text-secondary); text-decoration: none; }
-  .top-nav a:hover { color: var(--accent); text-decoration: underline; }
   .fine-print {
     font-size: 13px;
     color: var(--text-muted);
@@ -179,8 +173,9 @@
     width: 100%;
     height: auto;
     display: block;
-    border: 1px solid var(--border);
-    border-radius: 14px;
+    border: 6px solid #1C1C1E;      /* a phone's frame, as on My Books' page */
+    border-radius: 30px;
+    background: #000;
   }
   .preview-caption {
     text-align: center;
@@ -198,6 +193,15 @@
   footer a { color: var(--text-secondary); }
   footer .links { margin-bottom: 8px; }
   footer .links a { margin-right: 16px; }
+  .site-version { font-size: 13px; color: var(--text-muted, var(--text-secondary)); }
+  nav.topbar { padding: 16px 0; border-bottom: 0.5px solid var(--border); }
+  nav.topbar .topbar-inner { max-width: 960px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 15px; }
+  .brand img { width: 24px; height: 24px; border-radius: 5px; display: block; }
+  .topbar-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .topbar-links a { color: var(--text-secondary); text-decoration: none; font-size: 14px; }
+  .topbar-links a:hover, .topbar-links a[aria-current="page"] { color: var(--text); }
+  .topbar-links a.topbar-cta { background: var(--accent); color: #fff; font-weight: 600; padding: 8px 14px; border-radius: 10px; }
 </style>
 <!-- Visit counting: GoatCounter (myshowsfyi.goatcounter.com). count.js is
      served from this site (js/goatcounter/, see PINNED.md there); only the
@@ -207,14 +211,19 @@
 <script data-goatcounter="https://myshowsfyi.goatcounter.com/count" async src="/js/goatcounter/count.js"></script>
 </head>
 <body>
+<nav class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/"><img src="/images/logo.svg" alt="" />My Shows</a>
+    <span class="topbar-links">
+      <a href="/guide/">How to use</a>
+      <a href="/changelog/">Changelog</a>
+      <a class="topbar-cta" href="/myshows/">Open the app</a>
+    </span>
+  </div>
+</nav>
 <div class="wrap">
 
-  <nav class="top-nav">
-    <a href="/guide/">How to use</a>
-    <a href="/changelog/">Changelog</a>
-  </nav>
-
-  <p class="eyebrow">My Shows</p>
+  <p class="eyebrow">My Shows 3.0</p>
   <h1>Always know what episode to watch next.</h1>
   <p class="tagline">Free. No install. No account needed. Sync across your devices through your own GitHub account if you want it.</p>
 
@@ -228,10 +237,10 @@
   <p class="fine-print">Used My Shows before? Your list comes with you: <a href="/guide/#from-v1">from the original My Shows</a> automatically, <a href="/guide/#from-v2">from My Shows V2</a> by pasting your GitHub token once.</p>
 
   <div class="preview-pair">
-    <img class="preview-shot" src="images/v2-list-dark.png" width="600" height="1084" alt="My Shows list view with Watching, Waiting and Done tabs, showing currently running shows and ended shows being binged" />
-    <img class="preview-shot" src="images/v2-detail-dark.png" width="600" height="1078" alt="My Shows episode detail view with air date, runtime, season, episodes left in season and seasons remaining" />
+    <img class="preview-shot" src="images/app-list.png" width="780" height="1688" alt="My Shows on an iPhone: your shows with posters, split into Watching, Waiting and Done, with Mark watched on each" />
+    <img class="preview-shot" src="images/app-show.png" width="780" height="1688" alt="A show's page in My Shows: the next episode with its picture, air date, runtime, episodes and seasons left, synopsis and Mark watched" />
   </div>
-  <p class="preview-caption">The list view and an episode's detail view</p>
+  <p class="preview-caption">Your shows, and a show's next episode</p>
 
   <h2>Nothing to install. Nothing to host.</h2>
   <p>This isn't an app you download, and it isn't something you have to set up a server for. It's a single web page that runs entirely in your browser. Open the link, use it, and (optionally) add it to your home screen for quick access — that's just a bookmark shortcut, not a real installation. There's nothing to build, deploy, update, or maintain on your end.</p>
@@ -308,10 +317,12 @@
       <a href="/changelog/">Changelog</a>
       <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a>
       <a href="https://www.tvmaze.com" target="_blank" rel="noopener">Powered by TVmaze</a>
+      <a href="https://www.reddit.com/r/myshows/" target="_blank" rel="noopener">Community on Reddit</a>
       <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Report an issue</a>
     </div>
-    <p>Built and maintained by one person as a free hobby project. Found a bug or have a feature request? <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Open an issue on GitHub</a>.</p>
+    <p>Built and maintained by one person as a free hobby project. Questions, tips and ideas are welcome in <a href="https://www.reddit.com/r/myshows/" target="_blank" rel="noopener">r/myshows</a> on Reddit. Found a bug? <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Open an issue on GitHub</a>.</p>
     <p>The code is open source. If you'd rather run your own private copy instead of using this hosted one, you can — see the source repository for instructions.</p>
+    <p class="site-version">My Shows <span class="site-version-number">3.0.0</span> &middot; <a href="/changelog/">What&rsquo;s new</a></p>
   </footer>
 
 </div>

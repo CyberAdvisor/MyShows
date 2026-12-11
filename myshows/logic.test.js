@@ -50,6 +50,8 @@ const {
   assert.deepStrictEqual(saved.episodes[1], { id: 2, name: 'Two', season: 1, number: 2, airdate: '2026-01-08', runtime: 31,
     image: { medium: 'm2.jpg' }, summary: '<p>Two.</p>' }, 'the next episode keeps its synopsis and medium image');
   assert.strictEqual(saved.loadedAt, 12345);
+  assert.deepStrictEqual(trimShowData(Object.assign({}, show, { image: { medium: 'p.jpg', original: 'P.jpg' } }), episodes, 2, 1).show,
+    { id: 501, name: 'The Bear', status: 'Running', image: { medium: 'p.jpg' } }, 'the poster is kept (medium only) for the list');
   assert.deepStrictEqual(saved.episodes.map(e => e.id), [1, 2, 3], 'order is kept');
 
   const none = trimShowData(show, [episodes[2]], 3, 1);
@@ -603,6 +605,13 @@ const TODAY = '2026-07-12';
   const guideVersion = guide.match(/<span id="guide-version">([\d.]+)<\/span>/);
   assert.ok(guideVersion, 'the guide states its version');
   assert.strictEqual(guideVersion[1], APP_VERSION, 'the guide is for the current APP_VERSION');
+  // Every site page shows the current version at the bottom.
+  ['index.html', 'guide/index.html', 'changelog/index.html'].forEach((page) => {
+    const html = require('fs').readFileSync(require('path').join(__dirname, '..', page), 'utf8');
+    const m = html.match(/<span class="site-version-number">([\d.]+)<\/span>/);
+    assert.ok(m, page + ' shows the version at the bottom');
+    assert.strictEqual(m[1], APP_VERSION, page + ' shows the current APP_VERSION');
+  });
 }
 
 // --- LIST-14: Watching order ---

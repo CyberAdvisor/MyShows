@@ -3,43 +3,57 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<link rel="icon" href="/images/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-title" content="My Shows" />
 <title>My Shows</title>
 <meta name="description" content="A free TV episode tracker that shows the next episode to watch for every show. Your list stays on your device, and can sync through your own GitHub Gist." />
 <style>
+  /* Colours as in My Books (iOS system colours), light and dark. */
   :root {
-    --bg: #ffffff;
-    --surface: #f7f7f7;
-    --border: #e0e0e0;
-    --text: #1a1a1a;
-    --text-secondary: #6b6b6b;
-    --text-muted: #9a9a9a;
-    --accent: #0a66c2;
-    --accent-bg: #e8f1fb;
-    --danger: #c02020;
-    --ok: #1d7a3a;
-    --warn: #b26a00;
-    --on-accent: #ffffff;  /* text on accent-coloured buttons */
+    --bg: #F2F2F7;
+    --surface: #FFFFFF;          /* cards and grouped lists */
+    --fill: #E3E3E8;             /* control fill: segmented track, search */
+    --fill-raised: #FFFFFF;      /* selected segment */
+    --bar: #F9F9F9;              /* bottom bar */
+    --border: #C6C6C8;
+    --text: #000000;
+    --text-secondary: #6C6C70;
+    --text-muted: #8E8E93;
+    --tertiary: #C4C4C7;         /* chevrons */
+    --accent: #007AFF;
+    --accent-bg: rgba(0, 122, 255, 0.12);
+    --danger: #FF3B30;
+    --ok: #34C759;
+    --warn: #FF9500;
+    --on-accent: #FFFFFF;
+    --brand: #2F5DA8;            /* logo tile */
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #121212;
-      --surface: #1c1c1c;
-      --border: #333333;
-      --text: #f0f0f0;
-      --text-secondary: #a0a0a0;
-      --text-muted: #777777;
-      --accent: #6db2ff;
-      --accent-bg: #16283b;
-      --danger: #ff6b6b;
-      --ok: #5fd07f;
-      --warn: #f0b04a;
-      --on-accent: #0b1a2b; /* dark text: white on light blue is hard to read */
+      --bg: #000000;
+      --surface: #1C1C1E;
+      --fill: #2C2C2E;
+      --fill-raised: #3A3A3C;
+      --bar: #121212;
+      --border: #38383A;
+      --text: #FFFFFF;
+      --text-secondary: #98989D;
+      --text-muted: #8E8E93;
+      --tertiary: #636366;
+      --accent: #0A84FF;
+      --accent-bg: rgba(10, 132, 255, 0.22);
+      --danger: #FF453A;
+      --ok: #30D158;
+      --warn: #FF9F0A;
+      --on-accent: #FFFFFF;
     }
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
     background: var(--bg);
     color: var(--text);
     -webkit-font-smoothing: antialiased;
@@ -234,6 +248,16 @@
     justify-content: space-between;
     padding-top: 10px;
   }
+  /* Brand row, as in My Books: logo tile on the left, name and version beside it. */
+  .brand-row { display: flex; align-items: center; gap: 10px; }
+  .brand-logo { flex: none; width: 32px; height: 32px; border-radius: 7px; display: block; }
+  .brand-text { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+  .brand-text .wordmark { padding: 0; line-height: 1.2; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand-tagline { font-size: 12px; color: var(--text-secondary); }
+  /* Back link on every other screen, as in My Books: "‹ My Shows" */
+  .nav-row { padding-top: 10px; min-height: 42px; display: flex; align-items: center; }
+  .nav-back { border: none; background: none; padding: 4px 0; color: var(--accent); font-size: 17px; }
+  .nav-back:active { background: none; opacity: 0.6; }
   .wordmark {
     border: none;
     background: none;
@@ -250,18 +274,18 @@
     margin: -2px 0 0;
   }
   .sync-ind {
-    border: 1px solid var(--border);
-    background: var(--surface);
-    border-radius: 999px;
+    border: none;
+    background: none;
     font-size: 12px;
-    padding: 4px 10px;
+    padding: 2px 0;
     color: var(--text-secondary);
+    text-align: left;
   }
-  .sync-ind.synced { color: var(--ok); }
+  .sync-ind:active { background: none; opacity: 0.6; }
   .sync-ind.offline { color: var(--warn); }
-  .sync-ind.error { color: var(--danger); border-color: var(--danger); }
-  .screen-title { display: flex; align-items: center; gap: 4px; margin: 8px 0 12px; }
-  .screen-title h1 { margin: 0; }
+  .sync-ind.error { color: var(--danger); }
+  .screen-title { display: flex; align-items: center; gap: 4px; margin: 4px 0 14px; }
+  .screen-title h1 { margin: 0; font-size: 28px; font-weight: 700; }
   .screen-title .icon-btn { padding-left: 0; }
 
   /* --- V2: selection boxes (LIST-1, LIST-4) --- */
@@ -332,28 +356,37 @@
   }
   .choice input { margin-top: 3px; }
 
-  /* --- V2: bottom tool bar (NAV-1) --- */
+  /* --- Bottom bar, as in My Books: version and sync status on the left,
+     Add Show and Settings on the right (NAV-1) --- */
   #toolbar {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
-    background: var(--bg);
-    border-top: 1px solid var(--border);
+    background: var(--bar);
+    border-top: 0.5px solid var(--border);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     z-index: 10;
   }
-  #toolbar .bar { max-width: 480px; margin: 0 auto; display: flex; }
-  #toolbar button {
-    flex: 1;
+  #toolbar .bar { max-width: 480px; margin: 0 auto; display: flex; align-items: center; padding: 6px 16px 4px; }
+  #toolbar .bar-status { flex: 1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  #toolbar .version-link { color: var(--accent); font-size: 13px; font-weight: 600; margin: 0; }
+  #toolbar .bar-btn {
     border: none;
     border-radius: 0;
     background: none;
-    padding: 12px 4px;
-    font-size: 14px;
+    width: 80px;
+    padding: 4px 0 2px;
+    font-size: 11px;
     color: var(--text-secondary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
   }
-  #toolbar button.active { color: var(--accent); font-weight: 600; }
+  #toolbar .bar-btn svg { width: 24px; height: 24px; }
+  #toolbar .bar-btn.active { color: var(--accent); }
+  #toolbar .bar-btn:active { background: none; opacity: 0.6; }
   #toolbar.hidden { display: none; }
   /* OD-11: hide while the on-screen keyboard is up. Touch screens only, so a
      Mac or an iPad with a hardware keyboard keeps its tool bar. */
@@ -425,6 +458,86 @@
   }
   .notice p { margin: 0; flex: 1; }
   .notice .icon-btn { font-size: 16px; color: var(--text-secondary); padding: 0 8px; }
+
+  /* ===== My Books look (3.0.0): grouped lists, filled controls ===== */
+  h1 { font-size: 28px; font-weight: 700; }
+  .section-label {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 0.03em;
+    color: var(--text-secondary); margin: 22px 16px 7px;
+  }
+  .card-list { background: var(--surface); border: none; border-radius: 10px; }
+  .row { border-bottom: 0.5px solid var(--border); padding: 10px 12px; }
+  .row .row-main { flex: 1; min-width: 0; }
+  .row:active { background: var(--fill); }
+  .row-title { font-size: 16px; font-weight: 600; }
+  .row-title .platform { display: block; font-weight: 400; font-size: 13px; color: var(--text-secondary); margin-top: 1px; }
+  .row .row-right button.text { background: var(--accent-bg); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; }
+  .row-sub { font-size: 13px; }
+  .row-sub { font-family: inherit; color: var(--text-secondary); }
+  .poster {
+    width: 40px; height: 56px; border-radius: 6px; flex: none;
+    object-fit: cover; background: var(--fill); display: block;
+  }
+  .group-tag { background: var(--accent-bg); color: var(--accent); font-family: inherit; }
+  button {
+    border: none; border-radius: 10px; background: var(--accent-bg); color: var(--accent);
+    font-size: 15px; padding: 9px 14px;
+  }
+  button:active { background: var(--accent-bg); opacity: 0.7; }
+  button.primary {
+    background: var(--accent); color: var(--on-accent); border-radius: 12px;
+    padding: 14px; font-size: 17px; font-weight: 600; margin-top: 8px;
+  }
+  button.danger { color: var(--danger); background: rgba(255, 59, 48, 0.14); }
+  button.text { background: none; color: var(--accent); font-weight: 500; }
+  input[type="text"], input[type="number"], input[type="password"], input[type="search"] {
+    border: none; border-radius: 10px; background: var(--surface); font-size: 17px; padding: 11px 12px;
+  }
+  .search-box input[type="search"], input.search-field {
+    background: var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20 20'/%3E%3C/svg%3E") no-repeat 11px center;
+    padding-left: 34px; margin-bottom: 8px;
+  }
+  .segments { border: none; background: var(--fill); border-radius: 9px; padding: 2px; margin: 10px 0 4px; }
+  .segments button {
+    border: none; border-radius: 7px; background: none; color: var(--text);
+    padding: 7px 4px; font-size: 14px;
+  }
+  .segments button.active { background: var(--fill-raised); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+  .segments .count { color: var(--text-secondary); }
+  .notice { border: none; background: var(--surface); border-radius: 12px; padding: 12px 6px 12px 14px; }
+  .notice .icon-btn { background: none; }
+  .load-banner { border: none; background: var(--surface); border-radius: 12px; color: var(--danger); }
+  .load-banner button { border: none; }
+  .settings-row {
+    position: relative; padding: 12px 32px 12px 16px; border-bottom: 0.5px solid var(--border);
+    background: none; border-radius: 0; color: var(--text); font-size: 17px;
+  }
+  .settings-row::after {
+    content: "\203A"; position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--tertiary); font-size: 22px;
+  }
+  .settings-row .row-title { font-weight: 400; font-size: 17px; }
+  .settings-row .row-sub { font-size: 13px; }
+  .settings-row.action { color: var(--accent); }
+  .settings-row.action::after { content: none; }
+  .settings-row.danger { color: var(--danger); }
+  .detail-title { font-size: 26px; margin: 4px 0 2px; }
+  .detail-table { border: none; border-collapse: separate; border-spacing: 0; border-radius: 10px; padding: 0; margin-bottom: 8px; font-size: 16px; }
+  .detail-table tr + tr td { border-top: 0.5px solid var(--border); }
+  .detail-table td { padding: 11px 16px; }
+  .detail-table td:last-child { padding-left: 0; }
+  .episode-image { border: none; }
+  .synopsis { background: var(--surface); border-radius: 10px; padding: 12px 16px; font-size: 15px; }
+  .search-result { border: none; background: var(--surface); border-radius: 12px; }
+  .search-result.selected { background: var(--accent-bg); box-shadow: inset 0 0 0 2px var(--accent); }
+  .choice { border: none; background: var(--surface); border-radius: 12px; }
+  .field-label { text-transform: uppercase; letter-spacing: 0.03em; margin: 0 16px 7px; }
+  .hint { margin-left: 16px; margin-right: 16px; color: var(--text-secondary); }
+  .about-link { color: var(--text-secondary); text-decoration: none; font-size: 14px; }
+  #toast { background: var(--surface); color: var(--text); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); }
+  .row.just-added { background: var(--accent-bg); box-shadow: none; }
+  input:focus { outline: none; box-shadow: 0 0 0 2px var(--accent); }
+  input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); }
 </style>
 <!-- Visit counting: GoatCounter (myshowsfyi.goatcounter.com). count.js is
      served from this site (js/goatcounter/, see PINNED.md there); only the
@@ -575,7 +688,9 @@ function isStale(loadedAt, now, maxAgeMs) {
 // synopsis are kept for the next episode to watch (`nextEpisodeId`) only.
 function trimShowData(show, episodes, nextEpisodeId, loadedAt) {
   return {
-    show: { id: show.id, name: show.name, status: show.status },
+    show: show.image && show.image.medium
+      ? { id: show.id, name: show.name, status: show.status, image: { medium: show.image.medium } }
+      : { id: show.id, name: show.name, status: show.status },
     episodes: episodes.map(function (e) {
       var kept = { id: e.id, name: e.name, season: e.season, number: e.number, airdate: e.airdate, runtime: e.runtime };
       // Copied only when known: a missing synopsis (undefined, DET-7) must
@@ -1615,29 +1730,38 @@ function formatDate(airdate) {
 // --- Shared chrome ------------------------------------------------------
 
 var SYNC_LABELS = { synced: '✓ Synced', syncing: '⟳ Syncing…', offline: 'Offline', error: '⚠ Sync error' };
+var TAGLINE = 'Add. Watch. Track.';
 
 function syncIndicatorHtml() {
   return '<button class="sync-ind ' + sync.status + '" id="sync-indicator" aria-label="Sync status">' +
     SYNC_LABELS[sync.status] + '</button>';
 }
 
-// "Version 2.6.3" under the wordmark, linking to the changelog (VER-1).
+// "v3.0.0" at the left of the bottom bar, linking to the changelog (VER-1).
 function versionLineHtml() {
-  return '<a class="version-link" id="version-link" href="../changelog/">Version ' + APP_VERSION + '</a>';
+  return '<a class="version-link" id="version-link" href="../changelog/">v' + APP_VERSION + '</a>';
 }
 
-// Header on every screen: "My Shows" wordmark (home link, NAV-7) with the
-// version below it, and the sync indicator while sync is on (OD-8).
+// Top of every screen, as in My Books. The list has the logo, "My Shows"
+// (home link, NAV-7) and the tagline. Other screens have a back link:
+// "‹ My Shows" (#home-link) from Add Show and Settings, "‹ My Shows"
+// (#back-btn) from a show, and "‹ Settings" (#back-btn) from Settings'
+// own screens (NAV-8).
+var BACK_TO = { detail: 'My Shows', sync: 'Settings', backup: 'Settings' };
 function appHeaderHtml() {
-  return '<div class="app-header"><div><button class="wordmark" id="home-link">My Shows</button>' + versionLineHtml() + '</div>' +
-    (isConnected() ? syncIndicatorHtml() : '') + '</div>';
+  if (state.view === 'list') {
+    return '<div class="app-header"><div class="brand-row"><img class="brand-logo" src="/images/logo.svg" width="32" height="32" alt="" />' +
+      '<div class="brand-text"><button class="wordmark" id="home-link">My Shows</button><span class="brand-tagline">' + TAGLINE + '</span></div></div></div>';
+  }
+  var back = BACK_TO[state.view];
+  return '<div class="nav-row">' + (back
+    ? '<button class="nav-back" id="back-btn">‹ ' + back + '</button>'
+    : '<button class="nav-back" id="home-link">‹ My Shows</button>') + '</div>';
 }
 
-// Title row; sub-screens get a back arrow (NAV-8).
-function screenTitleHtml(title, withBack) {
-  return '<div class="screen-title">' +
-    (withBack ? '<button class="icon-btn" id="back-btn" aria-label="Back">&larr;</button>' : '') +
-    '<h1>' + escapeHtml(title) + '</h1></div>';
+// Large title, as in My Books. The back link is in the row above it.
+function screenTitleHtml(title) {
+  return '<div class="screen-title"><h1>' + escapeHtml(title) + '</h1></div>';
 }
 
 function bindChrome(onBack) {
@@ -1661,7 +1785,11 @@ function onSyncStateChanged() {
   if ((state.view === 'settings' || state.view === 'sync') && !typing) render();
 }
 
-// Bottom tool bar (NAV-1..6), hidden while loading.
+var ICON_ADD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg>';
+var ICON_SETTINGS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+
+// Bottom bar (NAV-1..6), hidden while loading. Left: version (VER-1) and
+// sync status (OD-8; "Sync off" opens Set up sync). Right: Add Show, Settings.
 function renderToolbar() {
   var bar = document.getElementById('toolbar');
   if (state.view === 'loading') {
@@ -1669,16 +1797,19 @@ function renderToolbar() {
     bar.innerHTML = '';
     return;
   }
-  var active = { list: 'show', detail: 'show', add: 'add', settings: 'settings', sync: 'settings', backup: 'settings', importreport: 'settings' }[state.view];
+  var active = { add: 'add', settings: 'settings', sync: 'settings', backup: 'settings', importreport: 'settings' }[state.view] || '';
   bar.className = '';
-  bar.innerHTML = '<div class="bar">' +
-    '<button id="tab-show" class="' + (active === 'show' ? 'active' : '') + '">▣ Show</button>' +
-    '<button id="tab-add" class="' + (active === 'add' ? 'active' : '') + '">＋ Add Show</button>' +
-    '<button id="tab-settings" class="' + (active === 'settings' ? 'active' : '') + '">⚙ Settings</button>' +
+  bar.innerHTML = '<div class="bar"><div class="bar-status">' + versionLineHtml() +
+    (isConnected() ? syncIndicatorHtml() : '<button class="sync-ind" id="sync-off">⟳ Sync off</button>') + '</div>' +
+    '<button id="tab-add" class="bar-btn' + (active === 'add' ? ' active' : '') + '">' + ICON_ADD + '<span>Add Show</span></button>' +
+    '<button id="tab-settings" class="bar-btn' + (active === 'settings' ? ' active' : '') + '">' + ICON_SETTINGS + '<span>Settings</span></button>' +
     '</div>';
-  document.getElementById('tab-show').onclick = openList;
   document.getElementById('tab-add').onclick = openAddFlow;
   document.getElementById('tab-settings').onclick = openSettings;
+  var ind = document.getElementById('sync-indicator');
+  if (ind) ind.onclick = openSync;
+  var off = document.getElementById('sync-off');
+  if (off) off.onclick = openSync;
 }
 
 var toastTimer = null;
@@ -1703,7 +1834,7 @@ function renderSyncSetup() {
   var html = appHeaderHtml();
 
   if (su.choices) {
-    html += screenTitleHtml('Choose your list', true);
+    html += screenTitleHtml('Choose your list');
     html += '<p class="hint" style="font-size:14px;color:var(--text-secondary);">More than one My Shows list was found in your GitHub account. Choose the one to use.</p>';
     su.choices.forEach(function (c) {
       var count = c.payload.library.length;
@@ -1722,7 +1853,7 @@ function renderSyncSetup() {
     return;
   }
 
-  html += screenTitleHtml('Set up sync', true);
+  html += screenTitleHtml('Set up sync');
   html += '<p style="font-size:15px;line-height:1.6;margin:0 0 12px;">Sync keeps your list in a secret gist in your own GitHub account, so it’s the same on all your devices. Without it, your list stays on this device only.</p>';
   html += '<p class="hint" style="margin:0 0 20px;">If your GitHub account already has a My Shows list, it is combined with the list on this device: every show is kept, and for a show in both, the GitHub copy is used.</p>';
   html += '<div class="field"><p class="field-label">Personal access token (classic, gist scope)</p>' +
@@ -2025,7 +2156,7 @@ function sectionHtml(label, entries) {
 // for search results (SRCH-4).
 function renderRow(e, tag) {
   var item = e.item, show = e.show, status = e.status;
-  var platformText = item.platform ? ' <span class="platform">- ' + escapeHtml(item.platform) + '</span>' : '';
+  var platformText = item.platform ? ' <span class="platform">' + escapeHtml(item.platform) + '</span>' : '';
   var tagHtml = tag ? '<span class="group-tag">' + escapeHtml(tag) + '</span>' : '';
   var titleHtml = '<p class="row-title">' + escapeHtml(show.name) + platformText + tagHtml + '</p>';
 
@@ -2050,8 +2181,11 @@ function renderRow(e, tag) {
   }
 
   var rowClass = item.showId === state.justAddedShowId ? 'row just-added' : 'row';
-  return '<div class="' + rowClass + '" id="row-' + item.showId + '">' +
-    '<div>' + titleHtml + '<p class="row-sub">' + subText + '</p></div>' +
+  var poster = show.image && show.image.medium
+    ? '<img class="poster" src="' + escapeHtml(show.image.medium) + '" alt="" loading="lazy" />'
+    : '<div class="poster"></div>';
+  return '<div class="' + rowClass + '" id="row-' + item.showId + '">' + poster +
+    '<div class="row-main">' + titleHtml + '<p class="row-sub">' + subText + '</p></div>' +
     '<div class="row-right">' + right + '</div>' +
     '</div>';
 }
@@ -2066,10 +2200,10 @@ var FAILED_ROW_TEXT = {
 
 function renderFailedRow(e, tag) {
   var item = e.item;
-  var platformText = item.platform ? ' <span class="platform">- ' + escapeHtml(item.platform) + '</span>' : '';
+  var platformText = item.platform ? ' <span class="platform">' + escapeHtml(item.platform) + '</span>' : '';
   var tagHtml = tag ? '<span class="group-tag">' + escapeHtml(tag) + '</span>' : '';
-  return '<div class="row failed-row" id="row-' + item.showId + '">' +
-    '<div><p class="row-title">' + escapeHtml(e.show.name) + platformText + tagHtml + '</p>' +
+  return '<div class="row failed-row" id="row-' + item.showId + '"><div class="poster"></div>' +
+    '<div class="row-main"><p class="row-title">' + escapeHtml(e.show.name) + platformText + tagHtml + '</p>' +
     '<p class="row-sub failed-sub">' + FAILED_ROW_TEXT[e.failure] + '</p></div>' +
     '<div class="row-right">›</div></div>';
 }
@@ -2102,9 +2236,9 @@ function renderFailedDetail(item) {
   var busy = fs.busy || !!state.loading[item.showId];
   var failure = state.failed[item.showId] || 'temporary'; // while retrying, it is no longer marked
   var html = appHeaderHtml();
-  html += screenTitleHtml(storedShowName(item), true);
+  html += screenTitleHtml(storedShowName(item));
   if (item.platform) {
-    html += '<p class="field-label">Watching on</p><p style="margin:0 0 16px; font-size:15px;">' + escapeHtml(item.platform) + '</p>';
+    html += '<table class="detail-table"><tr><td>Watching on</td><td>' + escapeHtml(item.platform) + '</td></tr></table>';
   }
   html += '<p class="synopsis" id="failed-message">' + FAILED_SCREEN_TEXT[failure] + '</p>';
   if (failure === 'changed') {
@@ -2136,13 +2270,12 @@ function renderDetail() {
   var ep = status.nextEpisode;
 
   var html = appHeaderHtml();
-  html += '<div class="top-bar"><button class="icon-btn" id="back-btn" aria-label="Back" style="padding-left:0;">&larr;</button></div>';
 
   if (ep && ep.image && ep.image.medium) {
     html += '<img class="episode-image" src="' + escapeHtml(ep.image.medium) + '" alt="" />';
   }
 
-  html += '<h1 style="margin-bottom:2px;">' + escapeHtml(c.show.name) + '</h1>';
+  html += '<h1 class="detail-title">' + escapeHtml(c.show.name) + '</h1>';
 
   if (ep) {
     html += '<p class="row-sub" style="margin-bottom:16px;">' + formatEpisodeCode(ep) + (ep.name ? ' - ' + escapeHtml(ep.name) : '') + '</p>';
@@ -2152,12 +2285,12 @@ function renderDetail() {
     html += '<p class="row-sub" style="margin-bottom:16px;">' + (status.group === 'completed' ? 'All episodes watched' : 'Renewed - no date yet') + '</p>';
   }
 
-  if (item.platform) {
-    html += '<p class="field-label">Watching on</p><p style="margin:0 0 16px; font-size:15px;">' + escapeHtml(item.platform) + '</p>';
-  }
+  var platformRow = item.platform ? '<tr><td>Watching on</td><td>' + escapeHtml(item.platform) + '</td></tr>' : '';
+  var hasTable = !!ep || !!(status.archived && item.archivedSnapshot);
+  if (platformRow && !hasTable) html += '<table class="detail-table">' + platformRow + '</table>';
 
   if (ep) {
-    html += '<table class="detail-table">';
+    html += '<table class="detail-table">' + platformRow;
     html += '<tr><td>Air date</td><td>' + (ep.airdate ? formatDate(ep.airdate) : 'Unannounced') + '</td></tr>';
     if (ep.runtime) html += '<tr><td>Runtime</td><td>' + ep.runtime + ' min</td></tr>';
     html += '<tr><td>Season</td><td>' + ep.season + '</td></tr>';
@@ -2170,7 +2303,7 @@ function renderDetail() {
     // fresh data arrives; null means TVmaze has none.
     if (ep.summary !== undefined) {
       var summary = stripHtml(ep.summary);
-      html += '<p class="field-label" style="margin-top:16px;">Synopsis</p>';
+      html += '<p class="section-label">Synopsis</p>';
       html += '<p class="synopsis">' + escapeHtml(summary || 'No synopsis available.') + '</p>';
     }
 
@@ -2179,7 +2312,7 @@ function renderDetail() {
     }
   } else if (status.archived && item.archivedSnapshot) {
     var snap = item.archivedSnapshot;
-    html += '<table class="detail-table">';
+    html += '<table class="detail-table">' + platformRow;
     html += '<tr><td>Last watched</td><td>' + escapeHtml(snap.lastWatchedCode) + '</td></tr>';
     html += '<tr><td>Episodes left in season</td><td>' + snap.episodesLeftInSeason + '</td></tr>';
     html += '<tr><td>Seasons remaining</td><td>' + snap.seasonsRemaining.remaining + ' of ' + snap.seasonsRemaining.total + '</td></tr>';
@@ -2197,13 +2330,13 @@ function renderDetail() {
     html += '<p class="hint" style="text-align:center;">Moves where you\u2019re up to back or forward one episode.</p>';
   }
 
-  html += '<p style="margin-top:24px; text-align:center;">';
+  html += '<p class="section-label">Show</p><div class="card-list">';
   if (status.archived) {
-    html += '<a href="#" class="text-link" id="reactivate-link">Reactivate series</a>';
+    html += '<a href="#" class="settings-row action" id="reactivate-link">Reactivate series</a>';
   } else {
-    html += '<a href="#" class="text-link" id="end-series-link">Suspend series</a>';
+    html += '<a href="#" class="settings-row action" id="end-series-link">Suspend series</a>';
   }
-  html += ' &middot; <a href="#" class="remove-link" id="remove-link">Delete series</a></p>';
+  html += '<a href="#" class="settings-row action danger" id="remove-link">Delete series</a></div>';
 
   root.innerHTML = html;
   bindChrome(openList);
@@ -2281,9 +2414,8 @@ function updateSearchResults() {
 function renderAdd() {
   var af = state.addFlow;
   var html = appHeaderHtml();
-  html += screenTitleHtml('Add show', false);
-  html += '<p class="field-label">Search</p>';
-  html += '<input type="text" id="search-input" placeholder="Show title" value="' + escapeHtml(af.query) + '" />';
+  html += screenTitleHtml('Add Show');
+  html += '<input type="text" id="search-input" class="search-field" placeholder="Search for a show" value="' + escapeHtml(af.query) + '" />';
   html += '<div id="search-results-container">' + searchResultsHtml() + '</div>';
   html += '<div id="add-form"></div>';
   root.innerHTML = html;
@@ -2438,12 +2570,15 @@ function syncStatusLine() {
 
 function renderSettings() {
   var html = appHeaderHtml();
-  html += screenTitleHtml('Settings', false);
-  html += '<div class="card-list">';
+  html += screenTitleHtml('Settings');
+  html += '<p class="section-label">Sync</p><div class="card-list">';
   html += '<button class="settings-row" id="settings-sync"><p class="row-title">Sync</p><p class="row-sub">' + escapeHtml(syncStatusLine()) + '</p></button>';
+  html += '</div><p class="section-label">Backup</p><div class="card-list">';
   html += '<button class="settings-row" id="settings-backup"><p class="row-title">Backup &amp; restore</p></button>';
+  html += '</div><p class="section-label">Help</p><div class="card-list">';
   html += '<a class="settings-row" href="../guide/"><p class="row-title">Guide</p></a>';
-  html += '<a class="settings-row" href="../changelog/"><p class="row-title">Changelog</p></a>';
+  html += '<a class="settings-row" href="../changelog/"><p class="row-title">What’s new</p></a>';
+  html += '<a class="settings-row" id="community-link" href="https://www.reddit.com/r/myshows/" target="_blank" rel="noopener"><p class="row-title">Questions and ideas</p><p class="row-sub">r/myshows on Reddit</p></a>';
   html += '</div>';
   root.innerHTML = html;
   bindChrome();
@@ -2458,7 +2593,7 @@ function renderSync() {
   var ui = state.syncUi;
   var s = sync.settings;
   var html = appHeaderHtml();
-  html += screenTitleHtml('Sync', true);
+  html += screenTitleHtml('Sync');
 
   html += '<p class="status-line">' + (sync.status === 'synced' ? '✓ Connected' : escapeHtml(SYNC_LABELS[sync.status])) + '</p>';
   html += '<p class="row-sub" style="margin-bottom:4px;">Gist ' + escapeHtml(s.gistId.slice(0, 8)) + '…</p>';
@@ -2647,7 +2782,7 @@ function importV1Backup(items, statusEl) {
 function renderImportReport() {
   var r = state.importReport;
   var html = appHeaderHtml();
-  html += screenTitleHtml('V1 import', false);
+  html += screenTitleHtml('V1 import');
   html += '<p class="status-line">\u2713 ' + r.imported + ' show' + (r.imported === 1 ? '' : 's') + ' imported.</p>';
   if (r.skipped.length) {
     html += '<p class="field-label" style="margin-top:16px;">Not imported \u2014 add these again with Add Show</p>';
@@ -2666,7 +2801,7 @@ function renderImportReport() {
 
 function renderBackup() {
   var html = appHeaderHtml();
-  html += screenTitleHtml('Backup & restore', true);
+  html += screenTitleHtml('Backup & restore');
   html += '<p class="field-label">Backup</p>';
   html += '<p class="hint" style="margin-bottom:8px;">' + (isConnected()
     ? 'Your list is already kept in your GitHub gist. A backup file is an extra copy you control.'

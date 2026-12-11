@@ -7,7 +7,7 @@
 // - a v1 list saved on the site is imported by the app, and the v1 key is
 //   left as it was;
 // - Add Show search reaches TVmaze and shows results with images;
-// - each page sends one GoatCounter count (answered by a stub, so checks are
+// - the logo and icons are published; each page sends one GoatCounter count (answered by a stub, so checks are
 //   not counted); Cloudflare's Insights script is refused by the policy.
 // Uses live TVmaze data.
 import { createRequire } from "node:module";
@@ -21,9 +21,10 @@ if (!/^https?:\/\//.test(base)) {
 }
 
 const PAGES = ["/", "/guide/", "/changelog/", "/myshows/"];
+const ICONS = ["/images/logo.svg", "/images/favicon-32.png", "/images/apple-touch-icon.png"];
 const NOT_PUBLISHED = ["/README.md", "/LICENSE", "/CNAME", "/CLAUDE.md", "/docs/v3-plan.md", "/worker.js",
   "/wrangler.jsonc", "/package.json", "/csp-hashes.json", "/.assetsignore", "/.gitignore", "/.git/config",
-  "/myshows/app.test.js", "/myshows/logic.test.js", "/scripts/check-site.mjs", "/screenshots/watching.png",
+  "/myshows/app.test.js", "/myshows/logic.test.js", "/scripts/check-site.mjs", "/screenshots/list.png",
   "/js/goatcounter/PINNED.md"];
 const HEADERS = ["strict-transport-security", "x-content-type-options", "referrer-policy", "permissions-policy", "content-security-policy"];
 const INSIGHTS = "https://static.cloudflareinsights.com/beacon.min.js";
@@ -74,6 +75,11 @@ async function run(browserType) {
     check(violations.length === 0, p + " has no policy violations" + (violations.length ? ": " + violations.join(", ") : ""));
   }
   check(["/", "/myshows/"].every((p) => counts.includes(p)), "GoatCounter counted the landing page and the app (" + counts.join(", ") + ")");
+
+  for (const p of ICONS) {
+    const res = await context.request.get(base + p);
+    check(res.status() === 200, p + " is published (" + res.status() + ")");
+  }
 
   for (const p of NOT_PUBLISHED) {
     const res = await context.request.get(base + p, { maxRedirects: 0 });

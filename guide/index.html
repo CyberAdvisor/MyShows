@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="/images/logo.svg" type="image/svg+xml" />
+<link rel="icon" href="/images/favicon-32.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
 <title>How to use My Shows</title>
 <meta name="description" content="How to use My Shows: add shows, understand Watching, Waiting and Done, move from v1 or V2, and sync through your own GitHub Gist." />
 <style>
@@ -42,10 +45,8 @@
   .wrap {
     max-width: 640px;
     margin: 0 auto;
-    padding: 48px 20px 80px;
+    padding: 32px 20px 80px;
   }
-  .back-link { font-size: 14px; color: var(--text-secondary); text-decoration: none; }
-  .back-link:hover { text-decoration: underline; }
   h1 { font-size: 30px; font-weight: 600; margin: 16px 0 6px; }
   .subhead { font-size: 16px; color: var(--text-secondary); margin: 0 0 16px; }
   .guide-version { font-size: 14px; color: var(--text-muted); margin: -8px 0 16px; }
@@ -113,15 +114,33 @@
     color: var(--text-muted);
   }
   footer a { color: var(--text-secondary); }
+  .site-version { font-size: 13px; color: var(--text-muted, var(--text-secondary)); }
+  nav.topbar { padding: 16px 0; border-bottom: 0.5px solid var(--border); }
+  nav.topbar .topbar-inner { max-width: 960px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 15px; }
+  .brand img { width: 24px; height: 24px; border-radius: 5px; display: block; }
+  .topbar-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .topbar-links a { color: var(--text-secondary); text-decoration: none; font-size: 14px; }
+  .topbar-links a:hover, .topbar-links a[aria-current="page"] { color: var(--text); }
+  .topbar-links a.topbar-cta { background: var(--accent); color: #fff; font-weight: 600; padding: 8px 14px; border-radius: 10px; }
 </style>
 </head>
 <body>
+<nav class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/"><img src="/images/logo.svg" alt="" />My Shows</a>
+    <span class="topbar-links">
+      <a href="/guide/" aria-current="page">How to use</a>
+      <a href="/changelog/">Changelog</a>
+      <a class="topbar-cta" href="/myshows/">Open the app</a>
+    </span>
+  </div>
+</nav>
 <div class="wrap">
 
-  <a class="back-link" href="/">&larr; My Shows</a>
   <h1>How to use My Shows</h1>
   <p class="subhead">Track every show you're watching and always know what's next. Your list stays on your device, and can sync to all your devices through your own GitHub Gist.</p>
-  <p class="guide-version">This guide is for version <span id="guide-version">3.0.0</span>. Your version is shown under "My Shows" in the app. <a href="/changelog/">What's changed</a></p>
+  <p class="guide-version">This guide is for version <span id="guide-version">3.0.0</span>. Your version is shown at the bottom left of the app. <a href="/changelog/">What's changed</a></p>
 
   <p><a href="/myshows/">Open My Shows &rarr;</a></p>
 
@@ -256,7 +275,7 @@
   </ul>
 
   <h2 id="sync">Sync status and fixing sync problems</h2>
-  <p>While sync is on, the badge at the top right shows the sync status. Tap it to open <strong>Settings › Sync</strong>.</p>
+  <p>The sync status is shown at the bottom left, under the version (<strong>Sync off</strong> while sync is off). Tap it to open <strong>Settings › Sync</strong>.</p>
   <ul>
     <li><strong>Synced</strong> — your gist has your latest changes.</li>
     <li><strong>Offline</strong> — changes are saved on this device and will be sent when you're back online.</li>
@@ -273,7 +292,8 @@
   </ul>
 
   <footer>
-    <p><a href="/myshows/">Open My Shows</a> &middot; <a href="/changelog/">Changelog</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Report an issue</a></p>
+    <p><a href="/myshows/">Open My Shows</a> &middot; <a href="/changelog/">Changelog</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows" target="_blank" rel="noopener">Source on GitHub</a> &middot; <a href="https://www.reddit.com/r/myshows/" target="_blank" rel="noopener">r/myshows on Reddit</a> &middot; <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">Report an issue</a></p>
+    <p class="site-version">My Shows <span class="site-version-number">3.0.0</span> &middot; <a href="/changelog/">What&rsquo;s new</a></p>
   </footer>
 
 </div>

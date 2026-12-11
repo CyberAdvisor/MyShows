@@ -610,7 +610,7 @@ async function testAddShowFlowAndPush() {
   click(env, 'row-501');
   await wait(10);
   assert.ok(text(env, 'h1').includes('The Bear'), 'detail view shows show name');
-  assert.ok([...env.doc.querySelectorAll('p')].some(p => p.textContent === 'Hulu'), 'platform on detail screen');
+  assert.ok([...env.doc.querySelectorAll('.detail-table td')].some(td => td.textContent === 'Hulu'), 'platform on detail screen');
   assert.ok(text(env, '.synopsis').includes('Ep 3'), 'synopsis HTML stripped');
   assert.strictEqual(env.doc.querySelector('.episode-image').getAttribute('src'), 'https://example.com/s4e3-medium.jpg');
   assert.ok(/Episodes left in season\s*2/.test(text(env, '.detail-table')));
@@ -755,12 +755,24 @@ async function testAddWhenDetailsCannotLoad() {
   console.log('testAddWhenDetailsCannotLoad passed.');
 }
 
+// Back to the list the way a user would: the back links at the top.
+function goHome(env) {
+  for (let i = 0; i < 3 && env.window.state.view !== 'list'; i++) {
+    const link = env.doc.getElementById('home-link') || env.doc.getElementById('back-btn');
+    link.click();
+  }
+  assert.strictEqual(env.window.state.view, 'list', 'back at the list');
+}
+
 async function testVersionLine() {
   let env = await start();
-  assert.strictEqual(text(env, '#version-link'), 'Version ' + env.window.APP_VERSION, 'version shown without sync (VER-1)');
+  assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown without sync (VER-1)');
+  assert.ok(env.doc.querySelector('#toolbar .bar-status #version-link'), 'at the left of the bottom bar, as in My Books');
+  assert.strictEqual(text(env, '#sync-off'), '⟳ Sync off', 'sync status says Sync off');
   assert.match(env.window.APP_VERSION, /^3\.0\.0$/, 'My Shows 3.0.0');
   env = await start({ library: [] });
-  assert.strictEqual(text(env, '#version-link'), 'Version ' + env.window.APP_VERSION, 'version shown under the wordmark');
+  assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown with sync on');
+  assert.ok(env.doc.querySelector('#toolbar .bar-status #sync-indicator'), 'sync status under the version');
   assert.strictEqual(env.doc.getElementById('version-link').getAttribute('href'), '../changelog/', 'tapping it opens the site changelog');
   click(env, 'tab-settings');
   await wait(5);
@@ -835,13 +847,14 @@ async function testSegmentsSearchAndNavigation() {
   await wait(5);
   assert.strictEqual(env.window.state.view, 'settings');
   assert.ok(env.doc.getElementById('tab-settings').className.includes('active'));
-  click(env, 'tab-show');
+  goHome(env);
   await wait(5);
   assert.ok(env.doc.querySelector('.segments button[data-segment="done"]').className.includes('active'), 'last-selected segment kept');
   click(env, 'row-888');
   await wait(5);
-  assert.ok(env.doc.getElementById('tab-show').className.includes('active'), 'detail belongs to the Show tab');
-  click(env, 'home-link');
+  assert.strictEqual(text(env, '#back-btn'), '‹ My Shows', 'a show has a back link to the list');
+  assert.ok(!env.doc.getElementById('tab-add').className.includes('active') && !env.doc.getElementById('tab-settings').className.includes('active'), 'neither bar button is lit on a show');
+  click(env, 'back-btn');
   await wait(5);
   assert.strictEqual(env.window.state.view, 'list', 'the wordmark returns to the main display');
 
@@ -985,7 +998,7 @@ async function testTokenRejectedThenChanged() {
 
   // Automatic pushes stop until the token is changed.
   const before = env.gh.calls.length;
-  click(env, 'tab-show');
+  goHome(env);
   await wait(5);
   click(env, 'mark-501');
   await wait(80);
@@ -1194,7 +1207,7 @@ async function testDisconnect() {
   assert.ok(env.doc.getElementById('token-input'), 'Sync screen offers setup again');
   assert.strictEqual(env.window.localStorage.getItem(SYNC_KEY), null, 'token and gist id removed');
   assert.deepStrictEqual(storedLibrary(env).map(i => i.showId), [501], 'device copy kept');
-  click(env, 'tab-show');
+  goHome(env);
   await wait(5);
   assert.deepStrictEqual(rowTitles(env), ['The Bear'], 'the list still shows');
   assert.ok(!env.doc.getElementById('sync-indicator'), 'no sync indicator');
@@ -1380,7 +1393,7 @@ async function testQuotesInTypedText() {
   search.dispatchEvent(new env.window.Event('input'));
   click(env, 'tab-settings');
   await wait(5);
-  click(env, 'tab-show');
+  goHome(env);
   await wait(5);
   assert.strictEqual(env.doc.getElementById('list-search').value, query, 'the search box keeps the whole text');
   assert.ok(!env.doc.querySelector('#list-search[anatomy]'), 'no stray attribute from the quote');
@@ -1985,7 +1998,8 @@ async function testListDrawnFromSavedData() {
   await wait(40);
   assert.deepStrictEqual(savedShowIds(first), [251, 501, 777, 888, 999], 'every show saved on the device');
   const bear = JSON.parse(savedShowData(first)[SHOW_DATA_PREFIX + 501]);
-  assert.deepStrictEqual(bear.show, { id: 501, name: 'The Bear', status: 'Running' });
+  assert.deepStrictEqual(bear.show, { id: 501, name: 'The Bear', status: 'Running', image: { medium: 'https://example.com/bear.jpg' } }, 'the poster is saved for the list');
+  assert.strictEqual(first.doc.querySelector('#row-501 img.poster').getAttribute('src'), 'https://example.com/bear.jpg', 'the row shows the poster');
   assert.strictEqual(bear.episodes.find(e => e.id === 1003).summary, '<p>Ep 3.</p>', 'next episode keeps its synopsis');
   assert.ok(!('summary' in bear.episodes.find(e => e.id === 1001)), 'other episodes are trimmed');
   assert.ok(!JSON.stringify(first.gh.content(first.gistId)).includes('airdate'), 'saved data never reaches the gist');
@@ -2000,7 +2014,7 @@ async function testListDrawnFromSavedData() {
   click(env, 'row-501');
   await wait(5);
   assert.ok(text(env, '#app').includes('Ep 3.'), 'detail shows the saved synopsis');
-  click(env, 'tab-show');
+  goHome(env);
 
   held.release();
   await wait(40);
@@ -2140,7 +2154,28 @@ async function testFullStorageIsSilent() {
   console.log('testFullStorageIsSilent passed.');
 }
 
+async function testCommunityLinkAndLogo() {
+  const env = await start();
+  const logo = env.doc.querySelector('.app-header .brand-row > img.brand-logo');
+  assert.ok(logo, 'logo on the left of the header, as in My Books');
+  assert.ok(env.doc.querySelector('.brand-row .brand-text #home-link'), 'name beside the logo');
+  assert.strictEqual(text(env, '.brand-tagline'), 'Add. Watch. Track.', 'tagline under the name');
+  assert.ok(!env.doc.getElementById('tab-show'), 'no Show tab: the list is home');
+  assert.strictEqual(logo.getAttribute('alt'), '', 'decorative');
+  assert.strictEqual(env.doc.getElementById('home-link').textContent, 'My Shows');
+  assert.ok(env.doc.querySelector('link[rel="apple-touch-icon"][href="/images/apple-touch-icon.png"]'), 'Home Screen icon');
+  assert.ok(!env.doc.querySelector('link[rel="manifest"]'), 'no manifest: a Home Screen app keeps Safari storage');
+  click(env, 'tab-settings');
+  await wait(5);
+  const link = env.doc.getElementById('community-link');
+  assert.ok(link, 'Settings links to the community');
+  assert.strictEqual(link.getAttribute('href'), 'https://www.reddit.com/r/myshows/');
+  assert.strictEqual(link.getAttribute('target'), '_blank');
+  console.log('testCommunityLinkAndLogo passed.');
+}
+
 const ALL_TESTS = [
+  testCommunityLinkAndLogo,
   testSyncIsOptional,
   testFirstDeviceCreatesSecretGist,
   testFirstDeviceUploadsItsList,
