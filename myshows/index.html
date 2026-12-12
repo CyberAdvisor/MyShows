@@ -586,7 +586,7 @@ var SYNC_DEBOUNCE_MS = 2000;                 // GST-4
 var TVMAZE_API = 'https://api.tvmaze.com';
 var GITHUB_API = 'https://api.github.com';
 var TOKEN_HELP_URL = 'https://github.com/CyberAdvisor/MyShows#creating-your-github-token';
-var APP_VERSION = '3.1.0';                   // VER-1: must match the newest changelog entry
+var APP_VERSION = '3.2.0';                   // VER-1: must match the newest changelog entry
 var CONFIRM_MS = 5000;                       // ADD-5: how long the add confirmation shows
 var TVMAZE_MAX_REQUESTS = 20;                // LOAD-2: once TVmaze has refused a request (429), pace to about 20 requests...
 var TVMAZE_WINDOW_MS = 10000;                // ...per 10 seconds, TVmaze's limit from one IP address
@@ -1151,6 +1151,18 @@ function describeSyncError(code, retryAtText) {
     case 'app': return 'Sync error — something went wrong in My Shows on this device (not at GitHub). Close My Shows and open it again. If it keeps happening, download a backup file (Settings › Backup & restore) and report it on GitHub Issues.';
     default: return 'Sync error — GitHub returned an error. Changes are saved on this device. Sync will try again on your next change, or use Sync now.';
   }
+}
+
+// Whether version `a` ("3.2.0") is newer than `b`. Anything that isn't
+// three numbers is never newer, so a bad answer can't raise the notice.
+function isNewerVersion(a, b) {
+  var re = /^(\d+)\.(\d+)\.(\d+)$/;
+  var x = re.exec(String(a)), y = re.exec(String(b));
+  if (!x || !y) return false;
+  for (var i = 1; i <= 3; i++) {
+    if (Number(x[i]) !== Number(y[i])) return Number(x[i]) > Number(y[i]);
+  }
+  return false;
 }
 
 // "just now", "5 min ago", or a clock time for older syncs.
@@ -1765,6 +1777,7 @@ var state = {
   detailShowId: null,
   notices: [],      // MSG-1: messages above the list, each dismissed by the user
   saveFailed: false, // MSG-1: the last save on this device failed
+  updateVersion: '', // a newer version published on the site (see checkForUpdate)
   importReport: null, // SET-4 result shown after a V1 import
   setup: freshSetupState(),
   syncUi: { changingToken: false, token: '', busy: false, message: '' }
@@ -2111,6 +2124,11 @@ function addNotice(text) {
 // The save message (while saving fails) and each notice with its ✕.
 function noticesHtml() {
   var html = state.saveFailed ? '<p class="error-text" id="save-failed">' + SAVE_FAILED_TEXT + '</p>' : '';
+  if (state.updateVersion) {
+    html += '<div class="notice" id="update-notice"><p>A new version of My Shows (' + escapeHtml(state.updateVersion) +
+      ') is ready. Restart to use it; your list is kept.</p>' +
+      '<button class="text" id="update-restart-btn">Restart</button></div>';
+  }
   state.notices.forEach(function (text, i) {
     html += '<div class="notice"><p>' + escapeHtml(text) + '</p>' +
       '<button class="icon-btn notice-dismiss" data-notice="' + i + '" aria-label="Dismiss">\u2715</button></div>';
@@ -2120,6 +2138,8 @@ function noticesHtml() {
 
 // Wires the ✕ buttons; dismissing redraws only the messages.
 function bindNotices() {
+  var restart = document.getElementById('update-restart-btn');
+  if (restart) restart.onclick = function () { window.location.reload(); };
   document.querySelectorAll('.notice-dismiss').forEach(function (b) {
     b.onclick = function () {
       state.notices.splice(Number(b.getAttribute('data-notice')), 1);
@@ -3258,8 +3278,28 @@ document.addEventListener('focusout', function (e) { if (isTextField(e.target)) 
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState !== 'visible') return;
   refreshOnReturn();
+  checkForUpdate();
   if (isConnected() && !automaticSyncBlocked()) syncNow();
 });
+
+// A copy left open keeps running the version it loaded. On return to the
+// app, read the published version (version.json, next to this page); if
+// it is newer, a notice offers Restart. Any failure is ignored: the check
+// is retried on the next return, and the app works as before.
+var VERSION_URL = 'version.json';
+function checkForUpdate() {
+  var url;
+  try { url = new URL(VERSION_URL, window.location.href).href; } catch (e) { return Promise.resolve(); }
+  return fetch(url, { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (data) {
+      if (!data || !isNewerVersion(data.version, APP_VERSION) || state.updateVersion === data.version) return;
+      state.updateVersion = data.version;
+      var box = document.getElementById('notices');
+      if (box) { box.innerHTML = noticesHtml(); bindNotices(); }
+    })
+    .catch(function () { /* offline or blocked: try again next time */ });
+}
 
 // LOAD-14 and LOAD-11: on return to the app, recompute every status for
 // today's date, refetch shows loaded more than STALE_AFTER_MS ago (they

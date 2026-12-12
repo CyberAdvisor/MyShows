@@ -28,7 +28,7 @@ const {
   lastAiredEpisodeId, APP_VERSION, stepWatchedEpisode, convertV1Library, V1_SKIP_REASONS, combineLibraries, escapeHtml,
   classifyLoadFailure, storedShowName, rememberShowName, buildFailedEntries, throttleDelay,
   localDateString, progressLost, rememberWatchedCode, isStale, searchErrorText,
-  trimShowData, isValidShowData
+  trimShowData, isValidShowData, isNewerVersion
 } = L;
 
 // =====================================================================
@@ -612,6 +612,20 @@ const TODAY = '2026-07-12';
     assert.ok(m, page + ' shows the version at the bottom');
     assert.strictEqual(m[1], APP_VERSION, page + ' shows the current APP_VERSION');
   });
+  // The update check reads myshows/version.json: it must name this version.
+  const published = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'version.json'), 'utf8'));
+  assert.strictEqual(published.version, APP_VERSION, 'version.json matches APP_VERSION');
+}
+
+// --- Update notice: isNewerVersion ---
+{
+  assert.strictEqual(isNewerVersion('3.2.0', '3.1.0'), true);
+  assert.strictEqual(isNewerVersion('3.10.0', '3.9.0'), true, 'numbers, not text');
+  assert.strictEqual(isNewerVersion('4.0.0', '3.9.9'), true);
+  assert.strictEqual(isNewerVersion('3.1.0', '3.1.0'), false, 'same version');
+  assert.strictEqual(isNewerVersion('3.0.9', '3.1.0'), false, 'older');
+  assert.strictEqual(isNewerVersion(undefined, '3.1.0'), false, 'missing');
+  assert.strictEqual(isNewerVersion('<b>9</b>', '3.1.0'), false, 'not a version');
 }
 
 // --- LIST-14: Watching order ---

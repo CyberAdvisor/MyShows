@@ -259,6 +259,13 @@ async function start(opts) {
   window.fetch = (url, options) => {
     if (url.startsWith('https://api.github.com')) return gh.handle(url, options);
     if (url.startsWith('https://gist.githubusercontent.com')) return gh.handleRaw(url, options);
+    // The update check (version.json next to the app): env.siteVersion is
+    // what the site has published; by default, the running version.
+    if (url === 'https://myshows.fyi/myshows/version.json') {
+      env.versionChecks = (env.versionChecks || 0) + 1;
+      if (env.siteVersion === 'offline') return Promise.reject(new TypeError('Failed to fetch'));
+      return Promise.resolve(response(200, { version: env.siteVersion || window.APP_VERSION }));
+    }
     env.tvmazeLog.push({ url, at: performance.now() });
     const override = opts.tvmaze && opts.tvmaze(url);
     return override || tvmazeFetch(url);
@@ -777,7 +784,7 @@ async function testVersionLine() {
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown without sync (VER-1)');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #version-link'), 'at the left of the bottom bar, as in My Books');
   assert.strictEqual(text(env, '#sync-off'), '⟳ Sync off', 'sync status says Sync off');
-  assert.match(env.window.APP_VERSION, /^3\.1\.0$/, 'My Shows 3.1.0');
+  assert.match(env.window.APP_VERSION, /^3\.2\.0$/, 'My Shows 3.2.0');
   env = await start({ library: [] });
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown with sync on');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #sync-indicator'), 'sync status under the version');
@@ -1239,6 +1246,24 @@ async function testRestoreSaysWhyAFileIsRefused() {
   await wait(20);
   assert.ok(text(env, '.error-text').includes('another app (mybooks)'), 'names the other app');
   console.log('testRestoreSaysWhyAFileIsRefused passed.');
+}
+
+async function testUpdateNoticeOnReturn() {
+  const env = await start({ localLibrary: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }] });
+  const comeBack = async () => { env.doc.dispatchEvent(new env.window.Event('visibilitychange')); await wait(30); };
+  await comeBack();
+  assert.ok(env.versionChecks >= 1, 'the published version is checked on return');
+  assert.strictEqual(env.doc.getElementById('update-notice'), null, 'no notice when up to date');
+  env.siteVersion = 'offline';
+  await comeBack();
+  assert.strictEqual(env.doc.getElementById('update-notice'), null, 'a failed check shows nothing');
+  env.siteVersion = '9.0.0';
+  await comeBack();
+  assert.ok(text(env, '#update-notice').includes('A new version of My Shows (9.0.0) is ready'), 'newer version announced');
+  assert.ok(env.doc.getElementById('update-restart-btn'), 'with a Restart button');
+  await comeBack();
+  assert.strictEqual(env.doc.querySelectorAll('#update-notice').length, 1, 'shown once');
+  console.log('testUpdateNoticeOnReturn passed.');
 }
 
 // =====================================================================
@@ -2372,6 +2397,7 @@ const ALL_TESTS = [
   testStorageBlockedIsExplained,
   testFullStorageClearsSavedShowData,
   testRestoreSaysWhyAFileIsRefused,
+  testUpdateNoticeOnReturn,
   testBackupAndRestore,
   testV1BackupImport,
   testDisconnect,

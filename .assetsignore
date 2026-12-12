@@ -7,6 +7,7 @@
 !/myshows/
 /myshows/*
 !/myshows/index.html
+!/myshows/version.json
 !/guide/
 !/changelog/
 !/images/
