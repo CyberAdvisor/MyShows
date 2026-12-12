@@ -2,6 +2,8 @@
 
 A free, private TV show tracker: keep a list of shows you're watching, mark episodes watched, and always see what's next. Your list stays on your device, and can sync to all your devices through your own GitHub Gist.
 
+It is part of the "My" family of free utilities from [Michael Lines](https://michaellines.fyi/tools).
+
 Hosted at **https://myshows.fyi** (the app itself is at https://myshows.fyi/myshows/)
 
 ## Why this exists
