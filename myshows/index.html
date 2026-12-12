@@ -586,7 +586,7 @@ var SYNC_DEBOUNCE_MS = 2000;                 // GST-4
 var TVMAZE_API = 'https://api.tvmaze.com';
 var GITHUB_API = 'https://api.github.com';
 var TOKEN_HELP_URL = 'https://github.com/CyberAdvisor/MyShows#creating-your-github-token';
-var APP_VERSION = '3.0.0';                   // VER-1: must match the newest changelog entry
+var APP_VERSION = '3.1.0';                   // VER-1: must match the newest changelog entry
 var CONFIRM_MS = 5000;                       // ADD-5: how long the add confirmation shows
 var TVMAZE_MAX_REQUESTS = 20;                // LOAD-2: once TVmaze has refused a request (429), pace to about 20 requests...
 var TVMAZE_WINDOW_MS = 10000;                // ...per 10 seconds, TVmaze's limit from one IP address
@@ -1143,11 +1143,13 @@ function describeSyncError(code, retryAtText) {
   switch (code) {
     case 'offline': return 'Offline — changes saved on this device. They will sync when you are back online.';
     case 'token': return 'Sync error — token rejected. Your GitHub token has expired, been revoked, or is missing the gist scope. Use Change token.';
-    case 'notfound': return 'Sync error — gist not found. It may have been deleted on GitHub. Use Recreate gist to make a new one from the list on this device.';
-    case 'malformed': return 'Sync error — your gist contains a file that is not a valid My Shows list. It was not applied; the list on this device is unchanged.';
-    case 'invalid': return 'Sync error — the list on this device failed validation, so it was not uploaded. Your gist is unchanged.';
-    case 'ratelimit': return 'GitHub’s rate limit was reached. Sync will try again' + (retryAtText ? ' after ' + retryAtText : ' later') + '.';
-    default: return 'Sync error — GitHub returned an error. Sync will try again on your next change, or use Sync now.';
+    case 'notfound': return 'Sync error — gist not found. It may have been deleted on GitHub. Use Recreate gist: if another device has already made a new My Shows gist, this device joins it; otherwise a new one is made from the list on this device.';
+    case 'malformed': return 'Sync error — the list in your gist is damaged or isn’t a My Shows list, so it wasn’t used, and the list on this device is unchanged. If the list on this device is right, use Replace gist with this list. If not, check your other devices first.';
+    case 'invalid': return 'Sync error — the list on this device didn’t pass My Shows’ check, so it wasn’t uploaded and your gist is unchanged. Download a backup file (Settings › Backup & restore) and report it on GitHub Issues.';
+    case 'ratelimit': return 'GitHub’s rate limit was reached. Changes are saved on this device. Sync will try again' + (retryAtText ? ' after ' + retryAtText : ' later') + '.';
+    case 'unreachable': return 'Couldn’t reach GitHub. Changes are saved on this device and sync when GitHub can be reached. If other websites open, a content blocker, VPN or network filter may be blocking api.github.com.';
+    case 'app': return 'Sync error — something went wrong in My Shows on this device (not at GitHub). Close My Shows and open it again. If it keeps happening, download a backup file (Settings › Backup & restore) and report it on GitHub Issues.';
+    default: return 'Sync error — GitHub returned an error. Changes are saved on this device. Sync will try again on your next change, or use Sync now.';
   }
 }
 
@@ -1181,22 +1183,54 @@ function readJson(key) {
 
 // Writes a value; state.saveFailed drives the MSG-1 save message, which
 // clears itself once a save succeeds.
+// Saved TVmaze data (LOAD-17) shares the browser's storage limit; when a
+// save fails it is cleared once and the save tried again, so it never
+// stops the list being saved (it reloads from TVmaze).
 function writeJson(key, value) {
+  var text = JSON.stringify(value);
+  for (var attempt = 0; attempt < 2; attempt++) {
+    try {
+      localStorage.setItem(key, text);
+      state.saveFailed = false;
+      return true;
+    } catch (e) {
+      if (attempt === 0) removeShowDataExcept([]);
+    }
+  }
+  state.saveFailed = true;
+  return false;
+}
+
+// Whether this browser lets My Shows keep data: '' when it does, 'full'
+// when its storage is full, 'blocked' when it refuses (Safari's Block
+// All Cookies makes every use of localStorage fail).
+var STORAGE_TEST_KEY = 'my-shows-storage-test';
+function storageProblem() {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
-    state.saveFailed = false;
-    return true;
+    localStorage.setItem(STORAGE_TEST_KEY, '1');
+    localStorage.removeItem(STORAGE_TEST_KEY);
+    return '';
   } catch (e) {
-    state.saveFailed = true;
-    return false;
+    return e && e.name === 'QuotaExceededError' ? 'full' : 'blocked';
   }
 }
 
-// The local working copy as { library, damaged }. A missing or invalid
-// copy gives an empty library with damaged: true (GST-20).
+// The local working copy as { library, damaged, unreadable }. A missing or
+// invalid copy gives an empty library with damaged: true (GST-20);
+// unreadable means a copy is there but can't be used (not just missing).
 function loadLocalLibrary() {
+  var raw = null;
+  try { raw = localStorage.getItem(LIBRARY_KEY); } catch (e) { raw = null; }
   var lib = readJson(LIBRARY_KEY);
-  return isValidLibrary(lib) ? { library: lib, damaged: false } : { library: [], damaged: true };
+  if (isValidLibrary(lib)) return { library: lib, damaged: false, unreadable: false };
+  return { library: [], damaged: true, unreadable: !!raw, raw: raw };
+}
+
+// Keeps an unreadable working copy aside before anything replaces it, so
+// it can still be recovered with help.
+var DAMAGED_LIBRARY_KEY = 'my-shows-library-v2-damaged';
+function keepDamagedCopy(raw) {
+  try { localStorage.setItem(DAMAGED_LIBRARY_KEY, raw); } catch (e) { /* best effort */ }
 }
 
 // Writes the working copy only. Used when the change came FROM the gist.
@@ -1416,13 +1450,20 @@ function GistError(code, status, retryAt) {
   this.retryAt = retryAt || 0;
 }
 
-// Classifies a non-OK GitHub response.
-function errorFromResponse(res) {
+// Classifies a non-OK GitHub response. `bodyText` is the answer's text
+// (read for a 403): GitHub's short-term ("secondary") limits answer 403
+// with a retry-after header or a message about a rate limit, and must not
+// be taken for a refused token.
+function errorFromResponse(res, bodyText) {
   var remaining = res.headers.get('x-ratelimit-remaining');
-  if (res.status === 429 || (res.status === 403 && remaining === '0')) {
+  var retryAfter = parseInt(res.headers.get('retry-after'), 10);
+  var limited = res.status === 429 || (res.status === 403 &&
+    (remaining === '0' || retryAfter > 0 || /rate limit/i.test(bodyText || '')));
+  if (limited) {
     var reset = parseInt(res.headers.get('x-ratelimit-reset'), 10);
-    var retryAfter = parseInt(res.headers.get('retry-after'), 10);
-    var retryAt = reset ? reset * 1000 : Date.now() + (retryAfter ? retryAfter * 1000 : 60000);
+    var retryAt = retryAfter > 0 ? Date.now() + retryAfter * 1000
+      : remaining === '0' && reset ? reset * 1000
+      : Date.now() + 60000;
     return new GistError('ratelimit', res.status, retryAt);
   }
   if (res.status === 401 || res.status === 403) return new GistError('token', res.status);
@@ -1445,11 +1486,19 @@ function githubRequest(method, path, token, body) {
     options.body = JSON.stringify(body);
   }
   return fetch(GITHUB_API + path, options).then(function (res) {
-    if (!res.ok) throw errorFromResponse(res);
-    return res;
+    if (res.ok) return res;
+    if (res.status !== 403) throw errorFromResponse(res, '');
+    return res.text().then(function (t) { throw errorFromResponse(res, t); },
+      function () { throw errorFromResponse(res, ''); });
   }, function () {
-    throw new GistError('offline');
+    throw new GistError(noConnectionCode());
   });
+}
+
+// A request that got no answer: 'offline' when the device says it has no
+// connection, otherwise 'unreachable' (something may be blocking GitHub).
+function noConnectionCode() {
+  return typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'unreachable';
 }
 
 // Checks a token (SYN-3). Rejects with 'token' for a bad token and 'scope'
@@ -1491,7 +1540,7 @@ function readGist(token, gistId) {
       return fetch(file.raw_url, { cache: 'no-store' }).then(function (r) {
         if (!r.ok) throw new GistError('server', r.status);
         return r.text();
-      }, function () { throw new GistError('offline'); })
+      }, function () { throw new GistError(noConnectionCode()); })
         .then(function (text) { return { id: gistId, text: text }; });
     });
 }
@@ -1575,6 +1624,9 @@ function syncStep() {
   return readGist(s.token, s.gistId).then(function (remote) {
     if (sync.settings !== s) return; // sync was turned off meanwhile
     if (remote.text === null) throw new GistError('notfound');
+    // A restored backup (or Replace gist) replaces the gist's list, as the
+    // user confirmed, rather than being combined with it.
+    if (s.replaceGist) return upload(s.lastLocalChangeAt || nextTimestamp(Date.now(), null));
     var parsed = parsePayloadText(remote.text);
     if (!parsed.ok) { setSyncError('malformed'); return; } // GST-12
     var action = decideSync(parsed.payload.updatedAt, s.lastLocalChangeAt, s.lastSyncedAt, s.needsPull);
@@ -1590,6 +1642,7 @@ function upload(updatedAt) {
   var s = sync.settings;
   var payload = wrapPayload(state.library, updatedAt);
   return writeGist(s.token, s.gistId, payload).then(function () {
+    delete s.replaceGist;
     s.lastSyncedAt = updatedAt;
     if (!s.lastLocalChangeAt || s.lastLocalChangeAt < updatedAt) s.lastLocalChangeAt = updatedAt;
     saveSyncSettings(s);
@@ -1627,8 +1680,11 @@ function combineAndUpload(payload) {
   return upload(updatedAt);
 }
 
+// Only GitHub's own answers are GistErrors; anything else went wrong in
+// the app on this device and must not be blamed on GitHub.
 function handleSyncFailure(err) {
-  var code = err && err.code ? err.code : 'server';
+  var code = err instanceof GistError ? err.code : 'app';
+  if (code === 'app' && typeof console !== 'undefined') console.error('My Shows sync:', err);
   if (code === 'ratelimit') {
     sync.retryAt = err.retryAt;
     scheduleRetry();
@@ -1646,6 +1702,17 @@ function setSyncStatus(status) {
   if (status !== 'error' && status !== 'offline') sync.errorCode = '';
   if (status === 'synced') sync.retryAt = 0;
   onSyncStateChanged();
+}
+
+// A restore replaced the whole list: the next sync puts it in the gist
+// instead of combining it with the gist's list (which would bring back
+// removed shows and the gist's progress). It also stands in for any read
+// still needed after a damaged working copy.
+function markListReplaced() {
+  if (!isConnected()) return;
+  sync.settings.replaceGist = true;
+  delete sync.settings.needsPull;
+  saveSyncSettings(sync.settings);
 }
 
 function setSyncError(code) {
@@ -1890,11 +1957,17 @@ function renderSetupIfShown() {
 
 // Text for a failure during setup or Change token.
 function setupErrorText(err) {
-  var code = err && err.code;
-  if (code === 'token' || code === 'scope') return 'Token not valid or missing the gist scope.';
+  if (!(err instanceof GistError)) {
+    if (typeof console !== 'undefined') console.error('My Shows sync setup:', err);
+    return 'Something went wrong in My Shows on this device (not at GitHub). Close My Shows, open it again and try again. If it keeps happening, report it on GitHub Issues.';
+  }
+  var code = err.code;
+  if (code === 'token') return 'GitHub didn’t accept this token. Check that you copied all of it and that it hasn’t expired. If it still fails, create a new classic token with the gist scope (How to get a token ▸).';
+  if (code === 'scope') return 'This token doesn’t have the gist scope. Create a new classic token with only gist ticked (How to get a token ▸).';
   if (code === 'offline') return 'Couldn’t reach GitHub. Check your connection and try again.';
+  if (code === 'unreachable') return 'Couldn’t reach GitHub. If other websites open, a content blocker, VPN or network filter may be blocking api.github.com. Try again once it’s allowed.';
   if (code === 'ratelimit') return 'GitHub’s rate limit was reached. Try again in a few minutes.';
-  return 'GitHub returned an error' + (err && err.status ? ' (' + err.status + ')' : '') + '. Try again.';
+  return 'GitHub returned an error' + (err.status ? ' (' + err.status + ')' : '') + '. Try again in a few minutes.';
 }
 
 // Connect: check the token, then find or create the My Shows gist (SYN-4).
@@ -2023,7 +2096,12 @@ function renderList() {
 
 // --- MSG-1: messages above the list ------------------------------------
 
-var SAVE_FAILED_TEXT = 'Could not save on this device. Storage may be full or private browsing is on.';
+var SAVE_FAILED_TEXT = 'Couldn’t save on this device, so recent changes will be lost when My Shows closes. The browser may be blocking website data (on iPhone or iPad: Settings › Apps › Safari, turn off Block All Cookies), or its storage is full. See “If My Shows can’t save” in the Guide.';
+// Shown at start when the browser refuses storage, or it is full.
+var STORAGE_TEXT = {
+  blocked: 'This browser isn’t letting My Shows keep your list on this device, so anything you add is lost when you close it. On iPhone or iPad: Settings › Apps › Safari, turn off Block All Cookies, then open My Shows again. See “If My Shows can’t save” in the Guide.',
+  full: 'This browser’s storage for My Shows is full, so changes can’t be saved. See “If My Shows can’t save” in the Guide.'
+};
 
 // Adds a message, unless the same one is already showing.
 function addNotice(text) {
@@ -2609,6 +2687,9 @@ function renderSync() {
   if (sync.errorCode === 'notfound') {
     html += '<button class="wide" id="recreate-btn"' + (ui.busy ? ' disabled' : '') + '>Recreate gist</button>';
   }
+  if (sync.errorCode === 'malformed') {
+    html += '<button class="wide" id="replace-gist-btn"' + (ui.busy ? ' disabled' : '') + '>Replace gist with this list</button>';
+  }
   html += '<button class="wide" id="sync-now-btn"' + (ui.busy ? ' disabled' : '') + '>Sync now</button>';
 
   if (ui.changingToken) {
@@ -2616,6 +2697,7 @@ function renderSync() {
       '<input type="password" id="new-token-input" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + escapeHtml(ui.token) + '" /></div>';
     html += '<div class="field-row"><button class="wide" id="save-token-btn"' + (ui.busy ? ' disabled' : '') + '>' + (ui.busy ? 'Checking…' : 'Save token') + '</button>' +
       '<button class="wide" id="cancel-token-btn">Cancel</button></div>';
+    html += '<p style="margin:0 0 12px;"><a class="text-link" href="' + TOKEN_HELP_URL + '" target="_blank" rel="noopener">How to get a token ▸</a></p>';
   } else {
     html += '<button class="wide" id="change-token-btn">Change token</button>';
   }
@@ -2627,6 +2709,8 @@ function renderSync() {
   document.getElementById('sync-now-btn').onclick = function () { ui.message = ''; syncNow(); };
   var recreate = document.getElementById('recreate-btn');
   if (recreate) recreate.onclick = recreateGist;
+  var replace = document.getElementById('replace-gist-btn');
+  if (replace) replace.onclick = replaceGistWithLocal;
   var change = document.getElementById('change-token-btn');
   if (change) change.onclick = function () { ui.changingToken = true; ui.token = ''; ui.message = ''; renderSync(); };
   var tokenInput = document.getElementById('new-token-input');
@@ -2668,28 +2752,60 @@ function saveNewToken() {
     });
 }
 
-// GST-10: make a new gist from the list on this device.
+// GST-10: the gist is gone. If another device already made a new My Shows
+// gist, join it (combined, gist wins, as when connecting), so devices never
+// end up on separate gists; otherwise make a new gist from this list.
 function recreateGist() {
   var ui = state.syncUi;
   var s = sync.settings;
   ui.busy = true;
   renderSync();
-  var updatedAt = nextTimestamp(Date.now(), s.lastLocalChangeAt);
-  var payload = wrapPayload(state.library, updatedAt);
   enqueue(function () {
-    return createGist(s.token, payload).then(function (gistId) {
-      s.gistId = gistId;
-      s.lastLocalChangeAt = updatedAt;
-      s.lastSyncedAt = updatedAt;
-      saveSyncSettings(s);
-      ui.busy = false;
-      ui.message = 'A new gist was created from the list on this device.';
-      setSyncStatus('synced');
+    return listCandidateGistIds(s.token).then(function (ids) {
+      ids = ids.filter(function (id) { return id !== s.gistId; });
+      if (!ids.length) return null;
+      return Promise.all(ids.map(function (id) { return readGist(s.token, id); }))
+        .then(function (candidates) { return classifyCandidates(candidates).valid[0] || null; });
+    }).then(function (found) {
+      if (sync.settings !== s) return;
+      if (found) {
+        s.gistId = found.id;
+        s.lastSyncedAt = null; // the found gist counts as changed: combined or pulled next
+        saveSyncSettings(s);
+        ui.busy = false;
+        ui.message = 'Joined the My Shows gist another device made, and combined it with the list on this device.';
+        return syncStep();
+      }
+      var updatedAt = nextTimestamp(Date.now(), s.lastLocalChangeAt);
+      return createGist(s.token, wrapPayload(state.library, updatedAt)).then(function (gistId) {
+        s.gistId = gistId;
+        s.lastLocalChangeAt = updatedAt;
+        s.lastSyncedAt = updatedAt;
+        delete s.needsPull;
+        delete s.replaceGist;
+        saveSyncSettings(s);
+        ui.busy = false;
+        ui.message = 'A new gist was created from the list on this device.';
+        setSyncStatus('synced');
+      });
     }).catch(function (err) {
       ui.busy = false;
       handleSyncFailure(err);
     });
   });
+}
+
+// The gist's list is damaged: after a confirm, put this device's list in
+// its place (the next sync uploads it without reading the gist's list).
+function replaceGistWithLocal() {
+  var n = state.library.length;
+  var ok = window.confirm('Replace the list in your gist with the ' + n + ' show' + (n === 1 ? '' : 's') +
+    ' on this device?\n\nYour other devices get this list when they next sync. The damaged list in the gist can’t be brought back.');
+  if (!ok) return;
+  state.syncUi.message = '';
+  if (!sync.settings.lastLocalChangeAt) sync.settings.lastLocalChangeAt = nextTimestamp(Date.now(), null);
+  markListReplaced();
+  syncNow();
 }
 
 // --- Backup & restore (SET-2, DATA-7) -------------------------------------------
@@ -2715,7 +2831,7 @@ function handleRestoreFile(file) {
     var result = parsePayloadText(reader.result);
     if (!result.ok && result.reason === 'v1') { importV1Backup(result.items, statusEl); return; }
     if (!result.ok) {
-      statusEl.innerHTML = '<p class="error-text">That file does not look like a valid My Shows backup.</p>';
+      statusEl.innerHTML = '<p class="error-text">' + escapeHtml(restoreErrorText(reader.result, result.reason)) + '</p>';
       return;
     }
     var ok = window.confirm('Replace your list with this backup?\n\nEvery show currently in My Shows will be replaced by the ' +
@@ -2726,6 +2842,7 @@ function handleRestoreFile(file) {
     state.computed = {};
     state.failed = {};
     saveLibrary(state.library);
+    markListReplaced();
     state.view = 'list';
     render();
     refreshComputedFor(state.library);
@@ -2734,6 +2851,24 @@ function handleRestoreFile(file) {
     statusEl.innerHTML = '<p class="error-text">Could not read that file.</p>';
   };
   reader.readAsText(file);
+}
+
+// Why a chosen file can't be restored, and what to pick instead.
+function restoreErrorText(text, reason) {
+  var pick = ' Choose a file named like my-shows-backup-2026-12-01.json, made with Download backup file.';
+  if (reason === 'json') return 'That file isn’t a My Shows backup (it isn’t a backup file at all, or it’s incomplete).' + pick;
+  var parsed = null;
+  try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
+  if (isPlainObject(parsed) && typeof parsed.app === 'string' && parsed.app !== APP_ID) {
+    return 'That file is a backup from another app (' + parsed.app + '), not My Shows.' + pick;
+  }
+  if (isPlainObject(parsed) && parsed.app === APP_ID && parsed.schemaVersion !== SCHEMA_VERSION) {
+    return 'That backup was made by a newer version of My Shows. Update My Shows (close it and open it again), then restore it.';
+  }
+  if (isPlainObject(parsed) && parsed.app === APP_ID) {
+    return 'That My Shows backup is damaged, so nothing was changed. Try an earlier backup file.';
+  }
+  return 'That file isn’t a My Shows backup.' + pick;
 }
 
 // ", on all your devices once it syncs" while sync is on.
@@ -2762,6 +2897,7 @@ function importV1Backup(items, statusEl) {
   state.computed = {};
   state.failed = {};
   saveLibrary(state.library);
+  markListReplaced();
   state.view = 'loading';
   render();
   var names = Promise.all(split.skipped.map(function (s) {
@@ -3159,8 +3295,17 @@ function init() {
   // shows with saved TVmaze data are drawn complete straight away; every
   // show is then refreshed from TVmaze in the background, and any without
   // saved data fill in as they arrive (LOAD-8).
+  var storage = storageProblem();
+  if (storage) addNotice(STORAGE_TEXT[storage]);
   var local = loadLocalLibrary();
   state.library = local.library;
+  if (local.unreadable) {
+    // A copy is there but can't be used: keep it aside, and say so.
+    keepDamagedCopy(local.raw);
+    addNotice(isConnected()
+      ? 'The list saved on this device couldn’t be read, so it’s being loaded again from your gist.'
+      : 'The list saved on this device couldn’t be read, so your shows can’t be shown. If you have a backup file, restore it in Settings › Backup & restore. If not, add your shows again with Add Show.');
+  }
   removeShowDataExcept(state.library);
   useSavedShowData(state.library);
   if (isConnected() && local.damaged) {

@@ -29,6 +29,24 @@
   <p class="subhead">What's changed in My Shows, newest first. My Shows 3 brings together the original My Shows (v1) and My Shows V2, so their history is here too.</p>
 
   <div class="entry">
+    <p class="entry-date">December 12, 2026<span class="tag">Version 3.1.0</span></p>
+    <h2>Reliability: clearer messages, and sync problems you can fix yourself</h2>
+    <ul>
+      <li><strong>Recreate gist</strong> no longer splits your list: if another device already made a new My Shows gist, this device joins it and the lists are combined, instead of making another one.</li>
+      <li>Restoring a backup with sync on now replaces the list in your gist, as the confirmation says, even if another device changed it meanwhile. Before, shows you'd removed could come back.</li>
+      <li>If the list in your gist is damaged, Settings › Sync explains it and offers <strong>Replace gist with this list</strong>. Before, sync stopped with no way out.</li>
+      <li>A brief GitHub limit is no longer reported as a rejected token, and no longer stops syncing.</li>
+      <li>When GitHub can’t be reached but the device is online, My Shows says something may be blocking it, instead of “Offline”.</li>
+      <li>A fault in My Shows itself is no longer blamed on GitHub, and says what to do.</li>
+      <li>If the browser won’t let My Shows save, a message says so when it opens, with the setting to change. The save message no longer blames private browsing. When storage is full, My Shows makes room by clearing the show details it keeps to open faster.</li>
+      <li>If the list saved on a device can’t be read, My Shows says so and what to do, instead of showing an empty list.</li>
+      <li>Restore says why a file can’t be used (another app’s backup, a newer version’s, or a damaged one).</li>
+      <li>Token messages in setup and Change token say what to check and link to how to get a token.</li>
+      <li>The Guide covers each sync message and has a new section, “If My Shows can’t save”.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
     <p class="entry-date">December 10, 2026<span class="tag">Version 3.0.0</span></p>
     <h2>One My Shows for everyone, with sync optional</h2>
     <ul>
@@ -249,7 +267,7 @@
     <a href="/#privacy">Privacy</a>
     <a href="https://www.tvmaze.com" target="_blank" rel="noopener">Powered by TVmaze</a>
     <a href="https://github.com/CyberAdvisor/MyShows/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>
-    <span class="site-version">My Shows <span class="site-version-number">3.0.0</span></span>
+    <span class="site-version">My Shows <span class="site-version-number">3.1.0</span></span>
     <span>A free &ldquo;My&rdquo; utility from <a href="https://michaellines.fyi/tools">Michael Lines</a></span>
   </div>
 </footer>

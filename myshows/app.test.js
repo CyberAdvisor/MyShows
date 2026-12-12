@@ -148,6 +148,8 @@ function makeGitHub() {
     gists: {},
     seq: 0,
     offline: false,
+    blocked: false,        // requests fail while the device says it's online
+    secondaryLimit: false, // GitHub's short-term limit: 403 with retry-after
     rateLimited: false,
     calls: [],
     raw: {}, // raw_url -> text, for files GitHub truncates in the API answer
@@ -164,8 +166,11 @@ function makeGitHub() {
       options = options || {};
       const method = options.method || 'GET';
       const pathPart = url.replace('https://api.github.com', '');
-      if (gh.offline) return Promise.reject(new TypeError('Failed to fetch'));
+      if (gh.offline || gh.blocked) return Promise.reject(new TypeError('Failed to fetch'));
       gh.calls.push({ method, path: pathPart, cache: options.cache });
+      if (gh.secondaryLimit) {
+        return Promise.resolve(response(403, { message: 'You have exceeded a secondary rate limit.' }, { 'x-ratelimit-remaining': '4000', 'retry-after': '60' }));
+      }
       if (gh.rateLimited) {
         return Promise.resolve(response(403, { message: 'rate limit' }, { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': Math.floor(Date.now() / 1000) + 3600 }));
       }
@@ -259,6 +264,9 @@ async function start(opts) {
     return override || tvmazeFetch(url);
   };
   window.confirm = (msg) => { env.confirmMessages.push(msg); return env.confirmAnswer; };
+  // The device reports no connection while the GitHub mock is offline;
+  // gh.blocked makes GitHub unreachable while the device says it's online.
+  Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => !gh.offline });
 
   if (opts.library) {
     const gistId = opts.gistId || gh.addGist(payload(opts.library));
@@ -427,11 +435,11 @@ async function testSyncIsOptional() {
   type(env, 'token-input', 'wrong');
   click(env, 'connect-btn');
   await wait(30);
-  assert.ok(text(env, '.error-text').includes('Token not valid'), 'bad token shows a specific error');
+  assert.ok(text(env, '.error-text').includes('didn’t accept this token'), 'bad token shows a specific error');
   type(env, 'token-input', 'noscope');
   click(env, 'connect-btn');
   await wait(30);
-  assert.ok(text(env, '.error-text').includes('missing the gist scope'), 'token without gist scope is rejected');
+  assert.ok(text(env, '.error-text').includes('doesn’t have the gist scope'), 'token without gist scope is rejected');
   env.gh.offline = true;
   type(env, 'token-input', 'good');
   click(env, 'connect-btn');
@@ -769,7 +777,7 @@ async function testVersionLine() {
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown without sync (VER-1)');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #version-link'), 'at the left of the bottom bar, as in My Books');
   assert.strictEqual(text(env, '#sync-off'), '⟳ Sync off', 'sync status says Sync off');
-  assert.match(env.window.APP_VERSION, /^3\.0\.0$/, 'My Shows 3.0.0');
+  assert.match(env.window.APP_VERSION, /^3\.1\.0$/, 'My Shows 3.1.0');
   env = await start({ library: [] });
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown with sync on');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #sync-indicator'), 'sync status under the version');
@@ -1012,7 +1020,7 @@ async function testTokenRejectedThenChanged() {
   type(env, 'new-token-input', 'wrong');
   click(env, 'save-token-btn');
   await wait(40);
-  assert.ok(env.doc.body.textContent.includes('Token not valid'), 'a bad replacement is rejected');
+  assert.ok(env.doc.body.textContent.includes('didn’t accept this token'), 'a bad replacement is rejected');
   type(env, 'new-token-input', 'other');
   click(env, 'save-token-btn');
   await wait(100);
@@ -1046,7 +1054,7 @@ async function testMalformedRemoteNotApplied() {
   await wait(5);
   click(env, 'sync-now-btn');
   await wait(60);
-  assert.ok(text(env, '#sync-error-text').includes('not a valid My Shows list'), 'GST-12 message');
+  assert.ok(text(env, '#sync-error-text').includes('damaged or isn’t a My Shows list'), 'GST-12 message');
   assert.strictEqual(storedLibrary(env)[0].showId, 501, 'device copy unchanged');
   console.log('testMalformedRemoteNotApplied passed.');
 }
@@ -1076,8 +1084,161 @@ async function testInvalidLocalListIsNeverPushed() {
   assert.strictEqual(env.gh.content(env.gistId).library.length, 1, 'gist unchanged');
   click(env, 'sync-indicator');
   await wait(5);
-  assert.ok(text(env, '#sync-error-text').includes('failed validation'));
+  assert.ok(text(env, '#sync-error-text').includes('didn’t pass My Shows’ check'));
   console.log('testInvalidLocalListIsNeverPushed passed.');
+}
+
+// =====================================================================
+// Review against "Building for users" (3.1.0)
+// =====================================================================
+
+async function testRecreateJoinsGistAnotherDeviceMade() {
+  // Device A recreated the deleted gist; device B must join it, not make a third.
+  const gh = makeGitHub();
+  const env = await start({ gh, library: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }],
+    localLibrary: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }, { showId: 999, platform: '', watchedEpisodeId: 9001 }],
+    settings: { gistId: 'gonegist', token: 'good', lastSyncedAt: T0, lastLocalChangeAt: '2026-07-02T00:00:00.000Z' } });
+  delete gh.gists[env.gistId];
+  const madeByA = gh.addGist(payload([{ showId: 501, platform: '', watchedEpisodeId: 1003 }], '2026-07-05T00:00:00.000Z'));
+  click(env, 'sync-indicator');
+  await wait(5);
+  click(env, 'sync-now-btn');
+  await wait(60);
+  assert.ok(text(env, '#sync-error-text').includes('gist not found'));
+  click(env, 'recreate-btn');
+  await wait(150);
+  assert.strictEqual(storedSettings(env).gistId, madeByA, 'joined the gist device A made');
+  assert.strictEqual(gh.writes().filter(c => c.method === 'POST').length, 0, 'no new gist created');
+  const remote = gh.content(madeByA).library;
+  assert.deepStrictEqual(remote.map(i => i.showId), [501, 999], 'lists combined');
+  assert.strictEqual(remote[0].watchedEpisodeId, 1003, 'gist wins for a show in both');
+  assert.ok(env.doc.body.textContent.includes('Joined the My Shows gist'), 'says what happened');
+  assert.strictEqual(text(env, '#sync-indicator'), '✓ Synced');
+  console.log('testRecreateJoinsGistAnotherDeviceMade passed.');
+}
+
+async function testRestoreReplacesGistEvenWhenGistChanged() {
+  const env = await start({ library: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }, { showId: 777, platform: '', watchedEpisodeId: 7001 }] });
+  // Another device changed the gist since this device last synced.
+  env.gh.gists[env.gistId].files['myshows.json'].content = JSON.stringify(payload(
+    [{ showId: 501, platform: '', watchedEpisodeId: 1003 }, { showId: 777, platform: '', watchedEpisodeId: 7001 }], '2026-07-03T00:00:00.000Z'));
+  click(env, 'tab-settings');
+  await wait(5);
+  click(env, 'settings-backup');
+  await wait(5);
+  const input = env.doc.getElementById('restore-file-input');
+  input.onchange({ target: { files: [new env.window.File([JSON.stringify(payload([{ showId: 501, platform: '', watchedEpisodeId: 1001 }]))], 'b.json')] } });
+  await wait(150);
+  const remote = env.gh.content(env.gistId).library;
+  assert.deepStrictEqual(remote.map(i => i.showId), [501], 'removed show not brought back');
+  assert.strictEqual(remote[0].watchedEpisodeId, 1001, 'restored progress kept, not the gist’s');
+  assert.ok(!('replaceGist' in storedSettings(env)), 'replace done once');
+  console.log('testRestoreReplacesGistEvenWhenGistChanged passed.');
+}
+
+async function testSecondaryLimitIsNotTokenRejected() {
+  const env = await start({ library: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }] });
+  env.gh.secondaryLimit = true;
+  click(env, 'sync-indicator');
+  await wait(5);
+  click(env, 'sync-now-btn');
+  await wait(60);
+  const msg = text(env, '#sync-error-text');
+  assert.ok(msg.includes('rate limit') && !msg.includes('token'), 'a short GitHub limit is not blamed on the token');
+  assert.ok(!env.window.automaticSyncBlocked(), 'automatic sync is not stopped');
+  console.log('testSecondaryLimitIsNotTokenRejected passed.');
+}
+
+async function testMalformedGistReplacedWithLocalList() {
+  const env = await start({ library: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }] });
+  env.gh.gists[env.gistId].files['myshows.json'].content = '{"app":"myshows","library":"broken"}';
+  click(env, 'sync-indicator');
+  await wait(5);
+  click(env, 'sync-now-btn');
+  await wait(60);
+  env.confirmAnswer = false;
+  click(env, 'replace-gist-btn');
+  await wait(60);
+  assert.ok(env.confirmMessages.pop().includes('1 show on this device'), 'asks first, naming the number of shows');
+  assert.ok(env.gh.gists[env.gistId].files['myshows.json'].content.includes('broken'), 'cancel changes nothing');
+  env.confirmAnswer = true;
+  click(env, 'replace-gist-btn');
+  await wait(80);
+  assert.strictEqual(env.gh.content(env.gistId).library[0].showId, 501, 'gist holds this device’s list');
+  assert.strictEqual(text(env, '#sync-indicator'), '✓ Synced');
+  console.log('testMalformedGistReplacedWithLocalList passed.');
+}
+
+async function testBlockedGitHubIsNotOffline() {
+  const env = await start({ library: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }] });
+  env.gh.blocked = true;
+  click(env, 'sync-indicator');
+  await wait(5);
+  click(env, 'sync-now-btn');
+  await wait(60);
+  assert.ok(text(env, '#sync-error-text').includes('blocking api.github.com'), 'names a blocker, not “offline”');
+  console.log('testBlockedGitHubIsNotOffline passed.');
+}
+
+async function testAppErrorNotBlamedOnGitHub() {
+  const env = await start({ library: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }] });
+  const realError = env.window.console.error;
+  env.window.console.error = () => {};
+  env.window.parsePayloadText = () => { throw new Error('bug'); };
+  click(env, 'sync-indicator');
+  await wait(5);
+  click(env, 'sync-now-btn');
+  await wait(60);
+  env.window.console.error = realError;
+  const msg = text(env, '#sync-error-text');
+  assert.ok(msg.includes('not at GitHub') && msg.includes('GitHub Issues'), 'an app fault says so, with a step');
+  console.log('testAppErrorNotBlamedOnGitHub passed.');
+}
+
+async function testUnreadableListKeptAsideAndExplained() {
+  const env = await start({ storage: { [LIBRARY_KEY]: '[{"showId":501,"platf' } });
+  assert.ok(text(env, '#notices').includes('couldn’t be read'), 'the user is told');
+  assert.ok(text(env, '#notices').includes('Backup & restore'), 'with a step');
+  assert.strictEqual(env.window.localStorage.getItem('my-shows-library-v2-damaged'), '[{"showId":501,"platf', 'damaged copy kept aside');
+  console.log('testUnreadableListKeptAsideAndExplained passed.');
+}
+
+async function testStorageBlockedIsExplained() {
+  const env = await start({ beforeEval(window) {
+    window.Storage.prototype.setItem = function () { const e = new Error('denied'); e.name = 'SecurityError'; throw e; };
+  } });
+  assert.ok(text(env, '#notices').includes('Block All Cookies'), 'says how to let My Shows save');
+  console.log('testStorageBlockedIsExplained passed.');
+}
+
+async function testFullStorageClearsSavedShowData() {
+  const env = await start({ localLibrary: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }] });
+  await wait(50);
+  assert.ok(savedShowIds(env).length > 0, 'show data saved first');
+  const proto = env.window.Storage.prototype, realSet = proto.setItem;
+  proto.setItem = function (key, value) {
+    if (key === LIBRARY_KEY && Object.keys(savedShowData(env)).length) { const e = new Error('full'); e.name = 'QuotaExceededError'; throw e; }
+    return realSet.call(this, key, value);
+  };
+  click(env, 'mark-501');
+  await wait(20);
+  proto.setItem = realSet;
+  assert.strictEqual(storedLibrary(env)[0].watchedEpisodeId, 1003, 'the list was saved after clearing saved show data');
+  assert.ok(!text(env, '#app').includes('Couldn’t save'), 'no save failure message');
+  console.log('testFullStorageClearsSavedShowData passed.');
+}
+
+async function testRestoreSaysWhyAFileIsRefused() {
+  const env = await start({ localLibrary: [] });
+  click(env, 'tab-settings');
+  await wait(5);
+  click(env, 'settings-backup');
+  await wait(5);
+  const input = env.doc.getElementById('restore-file-input');
+  input.onchange({ target: { files: [new env.window.File([JSON.stringify({ app: 'mybooks', schemaVersion: 1, library: [] })], 'b.json')] } });
+  await wait(20);
+  assert.ok(text(env, '.error-text').includes('another app (mybooks)'), 'names the other app');
+  console.log('testRestoreSaysWhyAFileIsRefused passed.');
 }
 
 // =====================================================================
@@ -1106,7 +1267,7 @@ async function testBackupAndRestore() {
 
   input.onchange({ target: { files: [file('not json{{')] } });
   await wait(20);
-  assert.ok(text(env, '.error-text').includes('not look like a valid'), 'malformed file rejected');
+  assert.ok(text(env, '.error-text').includes('isn’t a My Shows backup'), 'malformed file rejected');
 
   // A V1 backup over an existing list asks to replace it (SET-4); cancel keeps it.
   env.confirmAnswer = false;
@@ -2150,7 +2311,7 @@ async function testFullStorageIsSilent() {
   await wait(40);
   assert.deepStrictEqual(segmentButtons(env), ['Watching1', 'Waiting3', 'Done1'], 'list loads');
   assert.deepStrictEqual(savedShowIds(env), [], 'nothing saved');
-  assert.ok(!text(env, '#app').includes('Could not save'), 'no save failure message');
+  assert.ok(!text(env, '#app').includes('Couldn’t save'), 'no save failure message');
   console.log('testFullStorageIsSilent passed.');
 }
 
@@ -2201,6 +2362,16 @@ const ALL_TESTS = [
   testMalformedRemoteNotApplied,
   testRateLimit,
   testInvalidLocalListIsNeverPushed,
+  testRecreateJoinsGistAnotherDeviceMade,
+  testRestoreReplacesGistEvenWhenGistChanged,
+  testSecondaryLimitIsNotTokenRejected,
+  testMalformedGistReplacedWithLocalList,
+  testBlockedGitHubIsNotOffline,
+  testAppErrorNotBlamedOnGitHub,
+  testUnreadableListKeptAsideAndExplained,
+  testStorageBlockedIsExplained,
+  testFullStorageClearsSavedShowData,
+  testRestoreSaysWhyAFileIsRefused,
   testBackupAndRestore,
   testV1BackupImport,
   testDisconnect,

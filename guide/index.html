@@ -27,7 +27,7 @@
 
   <h1>How to use My Shows</h1>
   <p class="subhead">Track every show you're watching and always know what's next. Your list stays on your device, and can sync to all your devices through your own GitHub Gist.</p>
-  <p class="guide-version">This guide is for version <span id="guide-version">3.0.0</span>. Your version is shown at the bottom left of the app. <a href="/changelog/">What's changed</a></p>
+  <p class="guide-version">This guide is for version <span id="guide-version">3.1.0</span>. Your version is shown at the bottom left of the app. <a href="/changelog/">What's changed</a></p>
 
   <p><a href="/myshows/">Open My Shows &rarr;</a></p>
 
@@ -166,8 +166,12 @@
   <ul>
     <li><strong>Synced</strong> — your gist has your latest changes.</li>
     <li><strong>Offline</strong> — changes are saved on this device and will be sent when you're back online.</li>
-    <li><strong>Sync error — token rejected</strong> — your token expired or was revoked. Create a new one and use <strong>Change token</strong>. The app keeps working in the meantime.</li>
-    <li><strong>Sync error — gist not found</strong> — the gist was deleted on GitHub. <strong>Recreate gist</strong> makes a new one from the list on this device.</li>
+    <li><strong>Couldn’t reach GitHub</strong> — the device is online but GitHub didn’t answer. If other websites open, a content blocker, VPN or network filter may be blocking <strong>api.github.com</strong>: allow it, then tap <strong>Sync now</strong>. Changes are kept on the device meanwhile.</li>
+    <li><strong>Sync error — token rejected</strong> — your token expired or was revoked. Create a new one and use <strong>Change token</strong>. Each device keeps its own copy of the token, so do this on every device. The app keeps working in the meantime.</li>
+    <li><strong>GitHub’s rate limit was reached</strong> — GitHub briefly limits how often an app can ask. Nothing is wrong; sync tries again by itself at the time shown.</li>
+    <li><strong>Sync error — gist not found</strong> — the gist was deleted on GitHub. Tap <strong>Recreate gist</strong>. If another of your devices has already made a new My Shows gist, this device joins it and the lists are combined; otherwise a new gist is made from the list on this device. Do this on each device.</li>
+    <li><strong>Sync error — the list in your gist is damaged</strong> — the file in your gist isn’t a My Shows list any more (for example, it was edited on GitHub). It isn’t used, and nothing on the device changes. If the list on this device is right, tap <strong>Replace gist with this list</strong>; if not, use a device whose list is right, or restore a backup file.</li>
+    <li><strong>Sync error — something went wrong in My Shows on this device</strong> — a fault in the app, not at GitHub. Close My Shows and open it again. If it keeps happening, download a backup file and report it on <a href="https://github.com/CyberAdvisor/MyShows/issues" target="_blank" rel="noopener">GitHub Issues</a>.</li>
   </ul>
   <p><strong>Turn off sync on this device</strong> removes your token from this device. Your list stays on the device and in your gist; changes made on this device are no longer synced.</p>
 
@@ -175,7 +179,16 @@
   <p>In <strong>Settings › Backup &amp; restore</strong>:</p>
   <ul>
     <li><strong>Download backup file</strong> saves a copy of your whole list. On iPhone this opens a file preview; tap <strong>More…</strong> › <strong>Save to Files</strong>.</li>
-    <li><strong>Choose backup file</strong> replaces your whole list with the one in the file, after you confirm (on all your devices, if sync is on). Backup files from any version of My Shows work.</li>
+    <li><strong>Choose backup file</strong> replaces your whole list with the one in the file, after you confirm (on all your devices, if sync is on: the restored list replaces the one in your gist, even if another device changed it meanwhile). Backup files from any version of My Shows work. If a file can’t be used, My Shows says why: pick a file named like <strong>my-shows-backup-2026-12-01.json</strong>.</li>
+  </ul>
+
+  <h2 id="cant-save">If My Shows can’t save</h2>
+  <p>My Shows keeps your list in your browser’s storage for this website. If the browser refuses, a message above your list says so, and changes are lost when you close My Shows.</p>
+  <ul>
+    <li><strong>On iPhone or iPad:</strong> open <strong>Settings › Apps › Safari</strong> and turn off <strong>Block All Cookies</strong>, then open My Shows again. In a Private tab, your list is kept only until you close the tab: use a normal tab.</li>
+    <li><strong>On a computer:</strong> allow this site to keep data (cookies and site data) in the browser’s privacy settings.</li>
+    <li><strong>If storage is full:</strong> My Shows first clears the show details it keeps to open faster (they’re fetched again from TVmaze). If it still can’t save, clear other websites’ data in your browser’s settings.</li>
+    <li><strong>If the list saved on this device can’t be read</strong>, My Shows says so. With sync on, the list is loaded again from your gist. Without sync, restore your latest backup file in <strong>Settings › Backup &amp; restore</strong>.</li>
   </ul>
 
 </main>
@@ -207,7 +220,7 @@
     <a href="/#privacy">Privacy</a>
     <a href="https://www.tvmaze.com" target="_blank" rel="noopener">Powered by TVmaze</a>
     <a href="https://github.com/CyberAdvisor/MyShows/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>
-    <span class="site-version">My Shows <span class="site-version-number">3.0.0</span></span>
+    <span class="site-version">My Shows <span class="site-version-number">3.1.0</span></span>
     <span>A free &ldquo;My&rdquo; utility from <a href="https://michaellines.fyi/tools">Michael Lines</a></span>
   </div>
 </footer>
