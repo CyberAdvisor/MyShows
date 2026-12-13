@@ -98,10 +98,10 @@ const shows = {
     episodes: [{ id: 9001, season: 1, number: 1, name: 'Pilot', airdate: '2020-01-01', runtime: 30, summary: '<p>Pilot.</p>' }]
   },
   777: {
-    info: { id: 777, name: 'Severance', status: 'Running', premiered: '2022-02-18', webChannel: { name: 'Apple TV+' }, summary: '<p><b>Severance</b> follows Mark, an office worker.</p>' },
+    info: { id: 777, name: 'Severance', status: 'Running', premiered: '2022-02-18', webChannel: { name: 'Apple TV+' }, summary: '<p><b>Severance</b> follows Mark, an office worker.</p>\n<p>Based on <i>a</i> pitch.<br>Two seasons.</p>' },
     episodes: [
       { id: 7001, season: 2, number: 1, name: 'Hello', airdate: '2026-01-01', runtime: 50, summary: '<p>S2 opener.</p>' },
-      { id: 7002, season: 2, number: 2, name: 'Goodbye', airdate: '2026-09-01', runtime: 50, summary: '<p>Next.</p>' }
+      { id: 7002, season: 2, number: 2, name: 'Goodbye', airdate: '2026-09-01', runtime: 50, summary: '<p>Next.</p><p>Second part.</p>' }
     ]
   },
   888: {
@@ -784,7 +784,7 @@ async function testVersionLine() {
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown without sync (VER-1)');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #version-link'), 'at the left of the bottom bar, as in My Books');
   assert.strictEqual(text(env, '#sync-off'), '⟳ Sync off', 'sync status says Sync off');
-  assert.match(env.window.APP_VERSION, /^3\.3\.1$/, 'My Shows 3.3.1');
+  assert.match(env.window.APP_VERSION, /^3\.3\.2$/, 'My Shows 3.3.2');
   env = await start({ library: [] });
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown with sync on');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #sync-indicator'), 'sync status under the version');
@@ -957,9 +957,11 @@ async function testShowDescription() {
   clickSegment(env, 'waiting');
   click(env, 'row-777');
   await wait(5);
-  assert.strictEqual(text(env, '#show-about'), 'Severance follows Mark, an office worker.', 'description shown as plain text');
-  assert.ok(text(env, '#app').includes('Next.'), 'the next episode synopsis is still shown');
-  assert.strictEqual(JSON.parse(savedShowData(env)[SHOW_DATA_PREFIX + 777]).show.summary, '<p><b>Severance</b> follows Mark, an office worker.</p>', 'kept in the saved show data');
+  assert.strictEqual(text(env, '#show-about'), 'Severance follows Mark, an office worker.\n\nBased on a pitch.\nTwo seasons.',
+    'description shown as plain text, paragraphs and line breaks kept apart');
+  assert.strictEqual(env.window.getComputedStyle(env.doc.getElementById('show-about')).whiteSpace, 'pre-line', 'and shown on separate lines');
+  assert.strictEqual(text(env, '.synopsis'), 'Next.\n\nSecond part.', 'episode synopsis paragraphs kept apart too');
+  assert.strictEqual(JSON.parse(savedShowData(env)[SHOW_DATA_PREFIX + 777]).show.summary, shows[777].info.summary, 'kept in the saved show data');
   goHome(env);
   clickSegment(env, 'done');
   click(env, 'row-888');

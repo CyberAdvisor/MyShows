@@ -227,7 +227,7 @@
   .detail-table td { padding: 8px 0; }
   .detail-table td:first-child { color: var(--text-secondary); }
   .detail-table td:last-child { text-align: right; }
-  .synopsis { font-size: 14px; line-height: 1.6; margin: 0 0 20px; }
+  .synopsis { font-size: 14px; line-height: 1.6; margin: 0 0 20px; white-space: pre-line; }
   .episode-image {
     width: 100%;
     aspect-ratio: 16 / 9;
@@ -599,7 +599,7 @@ var SYNC_DEBOUNCE_MS = 2000;                 // GST-4
 var TVMAZE_API = 'https://api.tvmaze.com';
 var GITHUB_API = 'https://api.github.com';
 var TOKEN_HELP_URL = 'https://github.com/CyberAdvisor/MyShows#creating-your-github-token';
-var APP_VERSION = '3.3.1';                   // VER-1: must match the newest changelog entry
+var APP_VERSION = '3.3.2';                   // VER-1: must match the newest changelog entry
 var CONFIRM_MS = 5000;                       // ADD-5: how long the add confirmation shows
 var TVMAZE_MAX_REQUESTS = 20;                // LOAD-2: once TVmaze has refused a request (429), pace to about 20 requests...
 var TVMAZE_WINDOW_MS = 10000;                // ...per 10 seconds, TVmaze's limit from one IP address
@@ -1827,11 +1827,14 @@ function render() {
   return renderList();
 }
 
+// TVmaze's HTML (show and episode summaries) as plain text. Paragraphs
+// and line breaks become line breaks, shown by .synopsis (pre-line), so
+// two paragraphs don't run together ("survive.Based on").
 function stripHtml(html) {
   if (!html) return '';
   var div = document.createElement('div');
-  div.innerHTML = html;
-  return div.textContent || div.innerText || '';
+  div.innerHTML = String(html).replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|h[1-6])>/gi, '$&\n\n');
+  return (div.textContent || '').replace(/[ \t]*\n[ \t]*/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 function formatDate(airdate) {
