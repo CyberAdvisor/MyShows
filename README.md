@@ -31,6 +31,10 @@ My Shows 3 brings together the original My Shows (v1, at myshows.fyi/myshows/) a
   <img src="screenshots/settings.png" width="240" valign="top" alt="Settings: optional sync, backup and restore, the guide, what's new, and r/myshows for questions and ideas">
 </p>
 <p align="center"><em>Add a show in a few taps &nbsp;·&nbsp; Settings, with sync optional</em></p>
+<p align="center">
+  <img src="screenshots/done.png" width="240" valign="top" alt="A Done show's page: network, when it aired, seasons, episodes, total runtime and last watched, your notes, and about the show">
+</p>
+<p align="center"><em>A finished show, with its details and your notes</em></p>
 
 The screenshots are taken with `npm run screenshots -- <base URL>` (Playwright, live TVmaze data).
 

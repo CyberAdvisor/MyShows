@@ -22,7 +22,8 @@ const V1_LIST = [
   { showId: 45039, platform: "Apple TV+", watchedThrough: { season: 4, number: 5 } }, // Slow Horses
   { showId: 44933, platform: "Apple TV+", watchedThrough: { season: 2, number: 10 } }, // Severance (Waiting)
   { showId: 52341, platform: "Disney+", watchedThrough: { season: 1, number: 7 } },   // Andor
-  { showId: 54198, platform: "Hulu", watchedThrough: { season: 2, number: 4 } }       // The Bear
+  { showId: 54198, platform: "Hulu", watchedThrough: { season: 2, number: 4 } },      // The Bear
+  { showId: 30770, platform: "HBO Max", watchedThrough: { season: 1, number: 5 } }    // Chernobyl (Done)
 ];
 
 const browser = await chromium.launch();
@@ -49,6 +50,18 @@ await shot(["images/app-list.png", "screenshots/list.png"]);
 await page.click("#row-45039 .row-title");
 await page.waitForSelector(".detail-title");
 await shot(["images/app-show.png", "screenshots/show.png"]);
+
+// A Done show: details table, Notes and About the show.
+await page.goto(base + "/myshows/");
+await page.click('[data-segment="done"]');
+await page.click("#row-30770 .row-title");
+await page.waitForSelector("#notes-edit-btn");
+await page.click("#notes-edit-btn");
+await page.fill("#notes-input", "Watch again with the podcast.");
+await page.click("#notes-save-btn");
+await page.waitForSelector("#notes-text");
+await page.locator("#notes-text").scrollIntoViewIfNeeded();
+await shot(["screenshots/done.png"]);
 
 await page.click("#tab-add");
 await page.fill("#search-input", "the last of us");
