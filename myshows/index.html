@@ -528,6 +528,7 @@
   .detail-table tr + tr td { border-top: 0.5px solid var(--border); }
   .detail-table td { padding: 11px 16px; }
   .detail-table td:last-child { padding-left: 0; }
+  .detail-table td:first-child { white-space: nowrap; padding-right: 12px; } /* DET-10: long values wrap, labels don't */
   .episode-image { border: none; }
   .synopsis { background: var(--surface); border-radius: 10px; padding: 12px 16px; font-size: 15px; }
   .search-result { border: none; background: var(--surface); border-radius: 12px; }
@@ -599,7 +600,7 @@ var SYNC_DEBOUNCE_MS = 2000;                 // GST-4
 var TVMAZE_API = 'https://api.tvmaze.com';
 var GITHUB_API = 'https://api.github.com';
 var TOKEN_HELP_URL = 'https://github.com/CyberAdvisor/MyShows#creating-your-github-token';
-var APP_VERSION = '3.3.2';                   // VER-1: must match the newest changelog entry
+var APP_VERSION = '3.4.0';                   // VER-1: must match the newest changelog entry
 var CONFIRM_MS = 5000;                       // ADD-5: how long the add confirmation shows
 var TVMAZE_MAX_REQUESTS = 20;                // LOAD-2: once TVmaze has refused a request (429), pace to about 20 requests...
 var TVMAZE_WINDOW_MS = 10000;                // ...per 10 seconds, TVmaze's limit from one IP address
@@ -703,10 +704,18 @@ function isStale(loadedAt, now, maxAgeMs) {
 // synopsis are kept for the next episode to watch (`nextEpisodeId`) only.
 // The show keeps its own description (DET-8) when TVmaze sent one or said
 // it has none (null); data saved before 3.3.0 has none until refreshed.
+function showNetworkName(show) {
+  if (show.networkName !== undefined) return show.networkName; // already trimmed
+  if (show.network && show.network.name) return show.network.name;
+  if (show.webChannel && show.webChannel.name) return show.webChannel.name;
+  return '';
+}
 function trimShowData(show, episodes, nextEpisodeId, loadedAt) {
   var kept = { id: show.id, name: show.name, status: show.status };
   if (show.image && show.image.medium) kept.image = { medium: show.image.medium };
   if (show.summary !== undefined) kept.summary = show.summary;
+  // DET-10: the network or streaming service, for Done shows ('' if none).
+  if (show.network !== undefined || show.webChannel !== undefined || show.networkName !== undefined) kept.networkName = showNetworkName(show);
   return {
     show: kept,
     episodes:episodes.map(function (e) {
@@ -834,6 +843,41 @@ function seasonsRemaining(episodes, nextEpisode) {
   if (!nextEpisode) return { remaining: 0, total: seasonNumbers.length };
   var remaining = seasonNumbers.filter(function (s) { return s > nextEpisode.season; }).length;
   return { remaining: remaining, total: seasonNumbers.length };
+}
+
+// DET-10: facts about a whole series for a Done show, from its episodes:
+// first and last air dates (YYYY-MM-DD, or '' if none has a date), the
+// number of seasons and episodes (specials counted apart), and the total
+// runtime in minutes of every episode that has one.
+function showFacts(episodes) {
+  var dates = [], seasons = [], regular = 0, specials = 0, minutes = 0;
+  episodes.forEach(function (e) {
+    if (e.airdate) dates.push(e.airdate);
+    if (isSpecial(e)) specials++;
+    else {
+      regular++;
+      if (seasons.indexOf(e.season) === -1) seasons.push(e.season);
+    }
+    if (typeof e.runtime === 'number' && e.runtime > 0) minutes += e.runtime;
+  });
+  dates.sort();
+  return {
+    firstAired: dates.length ? dates[0] : '',
+    lastAired: dates.length ? dates[dates.length - 1] : '',
+    seasons: seasons.length, episodes: regular, specials: specials, minutes: minutes
+  };
+}
+
+// DET-10: "73", or "73 (+12 specials)" / "(+1 special)".
+function formatEpisodeCount(facts) {
+  if (!facts.specials) return String(facts.episodes);
+  return facts.episodes + ' (+' + facts.specials + ' special' + (facts.specials === 1 ? '' : 's') + ')';
+}
+
+// DET-10: "45 min" under an hour and a half, else "About 74 hours".
+function formatTotalRuntime(minutes) {
+  if (minutes < 90) return minutes + ' min';
+  return 'About ' + Math.round(minutes / 60) + ' hours';
 }
 
 // Suspending ("archiving") is a user override layered on top of the real
@@ -2419,7 +2463,8 @@ function renderDetail() {
   }
 
   var platformRow = item.platform ? '<tr><td>Watching on</td><td>' + escapeHtml(item.platform) + '</td></tr>' : '';
-  var hasTable = !!ep || !!(status.archived && item.archivedSnapshot);
+  var isDone = !ep && !status.archived && status.group === 'completed';
+  var hasTable = !!ep || !!(status.archived && item.archivedSnapshot) || isDone;
   if (platformRow && !hasTable) html += '<table class="detail-table">' + platformRow + '</table>';
 
   if (ep) {
@@ -2451,11 +2496,13 @@ function renderDetail() {
     html += '<tr><td>Seasons remaining</td><td>' + snap.seasonsRemaining.remaining + ' of ' + snap.seasonsRemaining.total + '</td></tr>';
     html += '<tr><td>Archived on</td><td>' + (item.archivedAt ? formatDate(item.archivedAt) : 'Unknown') + '</td></tr>';
     html += '</table>';
+  } else if (isDone) {
+    html += doneTableHtml(c, item, platformRow);
   }
 
-  // DET-9: notes, on a suspended show only. They are kept if it is
-  // reactivated, and shown again if it is suspended later.
-  if (status.archived) html += notesSectionHtml(item);
+  // DET-9: notes, on suspended and Done shows. They stay with the show if
+  // it moves to another group, and appear again when it is back in one.
+  if (status.archived || isDone) html += notesSectionHtml(item);
 
   // DET-8: the show's own description, for Waiting, Suspended and Done.
   // Left out until data that has it arrives (saved before 3.3.0).
@@ -2498,7 +2545,30 @@ function renderDetail() {
   bindNotes(item);
 }
 
-// DET-9: the Notes section of a suspended show: the saved text with an
+// DET-10: a Done show's details: network, when it aired, seasons,
+// episodes, total runtime and the last episode watched. Rows with nothing
+// to show are left out (network: data saved before 3.4.0, until refreshed).
+function doneTableHtml(c, item, platformRow) {
+  var facts = showFacts(c.episodes);
+  var html = '<table class="detail-table" id="done-table">' + platformRow;
+  var network = showNetworkName(c.show);
+  if (network) html += '<tr><td>Network</td><td>' + escapeHtml(network) + '</td></tr>';
+  if (facts.firstAired) {
+    html += '<tr><td>Aired</td><td>' + formatDate(facts.firstAired) +
+      (facts.lastAired !== facts.firstAired ? ' \u2013 ' + formatDate(facts.lastAired) : '') + '</td></tr>';
+  }
+  if (facts.seasons) html += '<tr><td>Seasons</td><td>' + facts.seasons + '</td></tr>';
+  html += '<tr><td>Episodes</td><td>' + formatEpisodeCount(facts) + '</td></tr>';
+  if (facts.minutes) html += '<tr><td>Total runtime</td><td>' + formatTotalRuntime(facts.minutes) + '</td></tr>';
+  var idx = findWatchedIndex(c.episodes, item.watchedEpisodeId);
+  if (idx !== -1) {
+    var last = c.episodes[idx];
+    html += '<tr><td>Last watched</td><td>' + formatEpisodeCode(last) + (last.name ? ' - ' + escapeHtml(last.name) : '') + '</td></tr>';
+  }
+  return html + '</table>';
+}
+
+// DET-9: the Notes section of a suspended or Done show: the saved text with an
 // Edit button, or (while editing) a box with a character count, Cancel
 // and Save.
 function notesSectionHtml(item) {

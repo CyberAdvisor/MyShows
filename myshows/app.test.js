@@ -784,7 +784,7 @@ async function testVersionLine() {
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown without sync (VER-1)');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #version-link'), 'at the left of the bottom bar, as in My Books');
   assert.strictEqual(text(env, '#sync-off'), '⟳ Sync off', 'sync status says Sync off');
-  assert.match(env.window.APP_VERSION, /^3\.3\.2$/, 'My Shows 3.3.2');
+  assert.match(env.window.APP_VERSION, /^3\.4\.0$/, 'My Shows 3.4.0');
   env = await start({ library: [] });
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown with sync on');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #sync-indicator'), 'sync status under the version');
@@ -1048,6 +1048,40 @@ async function testSuspendedShowNotes() {
   assert.strictEqual(text(env, '#notes-text'), 'No notes yet.');
   await wait(100);
   console.log('testSuspendedShowNotes passed.');
+}
+
+// DET-10 and DET-9: a Done show has a details table and Notes.
+async function testDoneShowDetailsAndNotes() {
+  const env = await start({ library: [{ showId: 251, platform: 'Peacock', watchedEpisodeId: 20866 }] });
+  clickSegment(env, 'done');
+  click(env, 'row-251');
+  await wait(5);
+  const rows = [...env.doc.querySelectorAll('#done-table tr')].map(r => [...r.cells].map(td => td.textContent));
+  assert.deepStrictEqual(rows, [
+    ['Watching on', 'Peacock'],
+    ['Network', 'ITV1'],
+    ['Aired', 'Oct 30, 2011 – Sep 16, 2012'],
+    ['Seasons', '2'],
+    ['Episodes', '3 (+2 specials)'],
+    ['Total runtime', 'About 7 hours'],
+    ['Last watched', 'S03E01 - Episode 1']
+  ], 'details of the whole series: ' + JSON.stringify(rows));
+  assert.strictEqual(text(env, '#notes-text'), 'No notes yet.', 'Notes on a Done show');
+  click(env, 'notes-edit-btn');
+  type(env, 'notes-input', 'Watch the films next');
+  click(env, 'notes-save-btn');
+  await wait(100);
+  assert.strictEqual(storedLibrary(env)[0].notes, 'Watch the films next');
+  assert.strictEqual(env.gh.content(env.gistId).library[0].notes, 'Watch the films next', 'synced');
+  assert.strictEqual(text(env, '#notes-text'), 'Watch the films next');
+  // Moving it back a step (to Watching) hides the notes but keeps them.
+  click(env, 'prev-episode-btn');
+  await wait(5);
+  assert.strictEqual(env.doc.getElementById('notes-text'), null, 'not shown in Watching');
+  assert.strictEqual(env.doc.getElementById('done-table'), null);
+  assert.strictEqual(storedLibrary(env)[0].notes, 'Watch the films next', 'kept');
+  await wait(100);
+  console.log('testDoneShowDetailsAndNotes passed.');
 }
 
 // =====================================================================
@@ -2335,7 +2369,7 @@ async function testListDrawnFromSavedData() {
   await wait(40);
   assert.deepStrictEqual(savedShowIds(first), [251, 501, 777, 888, 999], 'every show saved on the device');
   const bear = JSON.parse(savedShowData(first)[SHOW_DATA_PREFIX + 501]);
-  assert.deepStrictEqual(bear.show, { id: 501, name: 'The Bear', status: 'Running', image: { medium: 'https://example.com/bear.jpg' } }, 'the poster is saved for the list');
+  assert.deepStrictEqual(bear.show, { id: 501, name: 'The Bear', status: 'Running', image: { medium: 'https://example.com/bear.jpg' }, networkName: 'FX' }, 'the poster (for the list) and network (DET-10) are saved');
   assert.strictEqual(first.doc.querySelector('#row-501 img.poster').getAttribute('src'), 'https://example.com/bear.jpg', 'the row shows the poster');
   assert.strictEqual(bear.episodes.find(e => e.id === 1003).summary, '<p>Ep 3.</p>', 'next episode keeps its synopsis');
   assert.ok(!('summary' in bear.episodes.find(e => e.id === 1001)), 'other episodes are trimmed');
@@ -2592,6 +2626,7 @@ const ALL_TESTS = [
   testFullStorageIsSilent,
   testUpdateCheckedOnOpenFocusRestoreAndHourly,
   testShowDescription,
+  testDoneShowDetailsAndNotes,
   testSuspendedShowNotes,
   testEveryGistWriteReadableByV2
 ];

@@ -28,7 +28,8 @@ const {
   lastAiredEpisodeId, APP_VERSION, stepWatchedEpisode, convertV1Library, V1_SKIP_REASONS, combineLibraries, escapeHtml,
   classifyLoadFailure, storedShowName, rememberShowName, buildFailedEntries, throttleDelay,
   localDateString, progressLost, rememberWatchedCode, isStale, searchErrorText,
-  trimShowData, isValidShowData, isNewerVersion, cleanNotes, NOTES_MAX_LENGTH
+  trimShowData, isValidShowData, isNewerVersion, cleanNotes, NOTES_MAX_LENGTH,
+  showFacts, formatEpisodeCount, formatTotalRuntime
 } = L;
 
 // =====================================================================
@@ -44,14 +45,14 @@ const {
     { id: 3, season: 1, number: null, name: 'Special', airdate: null, runtime: null, summary: null, image: null }
   ];
   const saved = trimShowData(show, episodes, 2, 12345);
-  assert.deepStrictEqual(saved.show, { id: 501, name: 'The Bear', status: 'Running' }, 'show keeps id, name and status only');
+  assert.deepStrictEqual(saved.show, { id: 501, name: 'The Bear', status: 'Running', networkName: 'FX' }, 'show keeps id, name, status and network only');
   assert.deepStrictEqual(saved.episodes[0], { id: 1, name: 'One', season: 1, number: 1, airdate: '2026-01-01', runtime: 30 },
     'other episodes keep no synopsis or image');
   assert.deepStrictEqual(saved.episodes[1], { id: 2, name: 'Two', season: 1, number: 2, airdate: '2026-01-08', runtime: 31,
     image: { medium: 'm2.jpg' }, summary: '<p>Two.</p>' }, 'the next episode keeps its synopsis and medium image');
   assert.strictEqual(saved.loadedAt, 12345);
   assert.deepStrictEqual(trimShowData(Object.assign({}, show, { image: { medium: 'p.jpg', original: 'P.jpg' } }), episodes, 2, 1).show,
-    { id: 501, name: 'The Bear', status: 'Running', image: { medium: 'p.jpg' } }, 'the poster is kept (medium only) for the list');
+    { id: 501, name: 'The Bear', status: 'Running', image: { medium: 'p.jpg' }, networkName: 'FX' }, 'the poster is kept (medium only) for the list');
   assert.deepStrictEqual(saved.episodes.map(e => e.id), [1, 2, 3], 'order is kept');
 
   const none = trimShowData(show, [episodes[2]], 3, 1);
@@ -69,6 +70,31 @@ const {
     'the show description is kept');
   assert.strictEqual(trimShowData(Object.assign({}, show, { summary: null }), episodes, 2, 1).show.summary, null, 'no description stays null');
   assert.ok(!('summary' in saved.show), 'an unknown description is not turned into "none"');
+
+  // DET-10: the network (or streaming service) is kept as networkName.
+  assert.strictEqual(trimShowData(Object.assign({}, show, { network: { name: 'FX' }, webChannel: null }), episodes, 2, 1).show.networkName, 'FX');
+  assert.strictEqual(trimShowData(Object.assign({}, show, { network: null, webChannel: { name: 'Netflix' } }), episodes, 2, 1).show.networkName, 'Netflix');
+  assert.strictEqual(trimShowData(Object.assign({}, show, { network: null, webChannel: null }), episodes, 2, 1).show.networkName, '', 'none');
+  const withNet = trimShowData(Object.assign({}, show, { network: { name: 'FX' } }), episodes, 2, 1);
+  assert.strictEqual(trimShowData(withNet.show, withNet.episodes, 2, 1).show.networkName, 'FX', 'kept when saved data is saved again');
+  assert.ok(!('networkName' in trimShowData({ id: 1, name: 'X', status: 'Ended' }, [], null, 1).show), 'unknown until TVmaze data has it');
+
+  // DET-10: facts for a Done show.
+  const facts = showFacts([
+    { id: 1, season: 1, number: 1, airdate: '2011-04-17', runtime: 60 },
+    { id: 2, season: 1, number: 2, airdate: '2011-04-24', runtime: 55 },
+    { id: 3, season: 1, number: null, airdate: '2011-05-01', runtime: 30 },
+    { id: 4, season: 2, number: 1, airdate: '2012-04-01', runtime: null },
+    { id: 5, season: 2, number: null, airdate: null, runtime: 0 }
+  ]);
+  assert.deepStrictEqual(facts, { firstAired: '2011-04-17', lastAired: '2012-04-01', seasons: 2, episodes: 3, specials: 2, minutes: 145 });
+  assert.deepStrictEqual(showFacts([]), { firstAired: '', lastAired: '', seasons: 0, episodes: 0, specials: 0, minutes: 0 });
+  assert.strictEqual(formatEpisodeCount({ episodes: 73, specials: 12 }), '73 (+12 specials)');
+  assert.strictEqual(formatEpisodeCount({ episodes: 10, specials: 1 }), '10 (+1 special)');
+  assert.strictEqual(formatEpisodeCount({ episodes: 10, specials: 0 }), '10');
+  assert.strictEqual(formatTotalRuntime(45), '45 min');
+  assert.strictEqual(formatTotalRuntime(89), '89 min');
+  assert.strictEqual(formatTotalRuntime(4440), 'About 74 hours');
 
   assert.strictEqual(isValidShowData(saved, 501), true, 'a saved copy is valid');
   assert.strictEqual(isValidShowData(JSON.parse(JSON.stringify(saved)), 501), true, 'valid after a round trip through JSON');
