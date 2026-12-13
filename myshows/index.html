@@ -599,7 +599,7 @@ var SYNC_DEBOUNCE_MS = 2000;                 // GST-4
 var TVMAZE_API = 'https://api.tvmaze.com';
 var GITHUB_API = 'https://api.github.com';
 var TOKEN_HELP_URL = 'https://github.com/CyberAdvisor/MyShows#creating-your-github-token';
-var APP_VERSION = '3.3.0';                   // VER-1: must match the newest changelog entry
+var APP_VERSION = '3.3.1';                   // VER-1: must match the newest changelog entry
 var CONFIRM_MS = 5000;                       // ADD-5: how long the add confirmation shows
 var TVMAZE_MAX_REQUESTS = 20;                // LOAD-2: once TVmaze has refused a request (429), pace to about 20 requests...
 var TVMAZE_WINDOW_MS = 10000;                // ...per 10 seconds, TVmaze's limit from one IP address
@@ -3374,7 +3374,7 @@ document.addEventListener('focusout', function (e) { if (isTextField(e.target)) 
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState !== 'visible') return saveNotesOnLeave();
   refreshOnReturn();
-  checkForUpdate();
+  maybeCheckForUpdate();
   if (isConnected() && !automaticSyncBlocked()) syncNow();
 });
 
@@ -3387,11 +3387,28 @@ function saveNotesOnLeave() {
 }
 window.addEventListener('pagehide', saveNotesOnLeave);
 
-// A copy left open keeps running the version it loaded. On return to the
-// app, read the published version (version.json, next to this page); if
-// it is newer, a notice offers Restart. Any failure is ignored: the check
-// is retried on the next return, and the app works as before.
+// A copy left open keeps running the version it loaded. Read the published
+// version (version.json, next to this page); if it is newer, a notice
+// offers Restart. Any failure is ignored: the check is retried next time,
+// and the app works as before.
+// UPD-2: checked when the app opens, on return (visibilitychange), when the
+// window regains focus (a Mac window that stayed visible never sends
+// visibilitychange), when the browser restores a saved page (pageshow),
+// and every UPDATE_CHECK_EVERY_MS while open; at most once per
+// UPDATE_CHECK_MIN_GAP_MS.
 var VERSION_URL = 'version.json';
+var UPDATE_CHECK_MIN_GAP_MS = 60 * 1000;
+var UPDATE_CHECK_EVERY_MS = 60 * 60 * 1000;
+var lastUpdateCheckAt = 0;
+function maybeCheckForUpdate() {
+  var now = Date.now();
+  if (lastUpdateCheckAt && now - lastUpdateCheckAt < UPDATE_CHECK_MIN_GAP_MS) return Promise.resolve();
+  lastUpdateCheckAt = now;
+  return checkForUpdate();
+}
+window.addEventListener('focus', function () { maybeCheckForUpdate(); });
+window.addEventListener('pageshow', function (e) { if (e.persisted) maybeCheckForUpdate(); });
+setInterval(maybeCheckForUpdate, UPDATE_CHECK_EVERY_MS);
 function checkForUpdate() {
   var url;
   try { url = new URL(VERSION_URL, window.location.href).href; } catch (e) { return Promise.resolve(); }
@@ -3476,6 +3493,7 @@ function init() {
 }
 
 init();
+maybeCheckForUpdate(); // UPD-2: a copy opened from the browser's saved page is told too
 </script>
 </body>
 </html>

@@ -255,7 +255,7 @@ async function start(opts) {
   // opts.tvmaze(url) may return a Promise<response> to override the mock
   // TVmaze for that request (failures, 404s, 429s); env.tvmazeLog records
   // each TVmaze request with the real time it started (LOAD-2).
-  const env = { window, doc: window.document, gh, confirmAnswer: true, confirmMessages: [], tvmazeLog: [] };
+  const env = { window, doc: window.document, gh, confirmAnswer: true, confirmMessages: [], tvmazeLog: [], siteVersion: opts.siteVersion };
   window.fetch = (url, options) => {
     if (url.startsWith('https://api.github.com')) return gh.handle(url, options);
     if (url.startsWith('https://gist.githubusercontent.com')) return gh.handleRaw(url, options);
@@ -784,7 +784,7 @@ async function testVersionLine() {
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown without sync (VER-1)');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #version-link'), 'at the left of the bottom bar, as in My Books');
   assert.strictEqual(text(env, '#sync-off'), '⟳ Sync off', 'sync status says Sync off');
-  assert.match(env.window.APP_VERSION, /^3\.3\.0$/, 'My Shows 3.3.0');
+  assert.match(env.window.APP_VERSION, /^3\.3\.1$/, 'My Shows 3.3.1');
   env = await start({ library: [] });
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown with sync on');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #sync-indicator'), 'sync status under the version');
@@ -1351,10 +1351,11 @@ async function testRestoreSaysWhyAFileIsRefused() {
 }
 
 async function testUpdateNoticeOnReturn() {
-  const env = await start({ localLibrary: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }] });
+  const env = await start({ localLibrary: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }], constants: { UPDATE_CHECK_MIN_GAP_MS: '0' } });
+  const checksAtOpen = env.versionChecks;
   const comeBack = async () => { env.doc.dispatchEvent(new env.window.Event('visibilitychange')); await wait(30); };
   await comeBack();
-  assert.ok(env.versionChecks >= 1, 'the published version is checked on return');
+  assert.ok(env.versionChecks > checksAtOpen, 'the published version is checked on return');
   assert.strictEqual(env.doc.getElementById('update-notice'), null, 'no notice when up to date');
   env.siteVersion = 'offline';
   await comeBack();
@@ -1366,6 +1367,52 @@ async function testUpdateNoticeOnReturn() {
   await comeBack();
   assert.strictEqual(env.doc.querySelectorAll('#update-notice').length, 1, 'shown once');
   console.log('testUpdateNoticeOnReturn passed.');
+}
+
+// UPD-2: the version is also checked when the app opens, when its window
+// regains focus, when a saved page is restored, and every hour while open;
+// never more than once a minute.
+async function testUpdateCheckedOnOpenFocusRestoreAndHourly() {
+  const src = scriptBody;
+  assert.ok(/^var UPDATE_CHECK_MIN_GAP_MS = 60 \* 1000;/m.test(src), 'at most once a minute');
+  assert.ok(/^var UPDATE_CHECK_EVERY_MS = 60 \* 60 \* 1000;/m.test(src), 'every hour while open');
+
+  // On open: an older copy opened from the browser's saved page is told.
+  let env = await start({ localLibrary: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }], siteVersion: '9.0.0' });
+  assert.strictEqual(env.versionChecks, 1, 'checked once when the app opens');
+  assert.ok(text(env, '#update-notice').includes('(9.0.0) is ready'), 'an older copy is told when it opens');
+
+  // Within a minute, coming back doesn't ask again.
+  env.doc.dispatchEvent(new env.window.Event('visibilitychange'));
+  env.window.dispatchEvent(new env.window.Event('focus'));
+  await wait(20);
+  assert.strictEqual(env.versionChecks, 1, 'not more than once a minute');
+
+  const fresh = () => start({ localLibrary: [{ showId: 501, platform: '', watchedEpisodeId: 1002 }],
+    constants: { UPDATE_CHECK_MIN_GAP_MS: '0', UPDATE_CHECK_EVERY_MS: '40' } });
+
+  env = await fresh();
+  env.siteVersion = '9.0.0';
+  let before = env.versionChecks;
+  env.window.dispatchEvent(new env.window.Event('focus'));
+  await wait(20);
+  assert.ok(env.versionChecks > before, 'checked when the window regains focus');
+  assert.ok(text(env, '#update-notice').includes('(9.0.0) is ready'), 'and the notice appears');
+
+  env = await fresh();
+  env.siteVersion = '9.0.0';
+  before = env.versionChecks;
+  const restored = new env.window.Event('pageshow');
+  Object.defineProperty(restored, 'persisted', { value: true });
+  env.window.dispatchEvent(restored);
+  await wait(10);
+  assert.ok(env.versionChecks > before, 'checked when a saved page is restored');
+
+  env = await fresh();
+  before = env.versionChecks;
+  await wait(120);
+  assert.ok(env.versionChecks >= before + 2, 'checked regularly while open');
+  console.log('testUpdateCheckedOnOpenFocusRestoreAndHourly passed.');
 }
 
 // =====================================================================
@@ -2541,6 +2588,7 @@ const ALL_TESTS = [
   testGoneOverridesSavedData,
   testSynopsisNotSaved,
   testFullStorageIsSilent,
+  testUpdateCheckedOnOpenFocusRestoreAndHourly,
   testShowDescription,
   testSuspendedShowNotes,
   testEveryGistWriteReadableByV2
