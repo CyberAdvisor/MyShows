@@ -28,7 +28,7 @@ const {
   lastAiredEpisodeId, APP_VERSION, stepWatchedEpisode, convertV1Library, V1_SKIP_REASONS, combineLibraries, escapeHtml,
   classifyLoadFailure, storedShowName, rememberShowName, buildFailedEntries, throttleDelay,
   localDateString, progressLost, rememberWatchedCode, isStale, searchErrorText,
-  trimShowData, isValidShowData, isNewerVersion
+  trimShowData, isValidShowData, isNewerVersion, cleanNotes, NOTES_MAX_LENGTH
 } = L;
 
 // =====================================================================
@@ -62,6 +62,13 @@ const {
   const resaved = trimShowData(saved.show, saved.episodes, 1, 2);
   assert.ok(!('summary' in resaved.episodes[0]) && !('image' in resaved.episodes[0]), 'an unknown synopsis is not turned into "none"');
   assert.strictEqual(trimShowData(show, episodes, null, 1).episodes.filter(e => 'summary' in e).length, 0, 'caught up: no synopsis kept');
+
+  // DET-8: the show's own description is kept; TVmaze having none stays null;
+  // data without it (saved before 3.3.0) stays without it.
+  assert.strictEqual(trimShowData(Object.assign({}, show, { summary: '<p>About.</p>' }), episodes, 2, 1).show.summary, '<p>About.</p>',
+    'the show description is kept');
+  assert.strictEqual(trimShowData(Object.assign({}, show, { summary: null }), episodes, 2, 1).show.summary, null, 'no description stays null');
+  assert.ok(!('summary' in saved.show), 'an unknown description is not turned into "none"');
 
   assert.strictEqual(isValidShowData(saved, 501), true, 'a saved copy is valid');
   assert.strictEqual(isValidShowData(JSON.parse(JSON.stringify(saved)), 501), true, 'valid after a round trip through JSON');
@@ -685,6 +692,15 @@ const TODAY = '2026-07-12';
   assert.ok(!isValidLibraryItem({ showId: 1, archived: 'yes' }), 'non-boolean archived rejected');
   assert.ok(!isValidLibraryItem({ showId: 1, pendingSeasonNumber: { season: 1 } }), 'incomplete pendingSeasonNumber rejected');
   assert.ok(isValidLibraryItem({ showId: 1, pendingCaughtUp: true }), 'transient caught-up marker allowed');
+  // DET-9: notes are an optional string (v2 ignores the field).
+  assert.ok(isValidLibraryItem({ showId: 1, notes: 'Too grim' }), 'notes allowed');
+  assert.ok(!isValidLibraryItem({ showId: 1, notes: 5 }) && !isValidLibraryItem({ showId: 1, notes: null }), 'notes must be a string when present');
+  assert.strictEqual(NOTES_MAX_LENGTH, 500);
+  assert.strictEqual(cleanNotes('  Too grim \n'), 'Too grim', 'notes are trimmed');
+  assert.strictEqual(cleanNotes('a\nb'), 'a\nb', 'line breaks inside are kept');
+  assert.strictEqual(cleanNotes('   '), '', 'only spaces means no notes');
+  assert.strictEqual(cleanNotes(undefined), '');
+  assert.strictEqual(cleanNotes('x'.repeat(600)).length, 500, 'cut to the limit');
   assert.ok(!isValidLibraryItem({ showId: 1, pendingCaughtUp: 'yes' }), 'non-boolean caught-up marker rejected');
   assert.ok(!isValidLibraryItem(null) && !isValidLibraryItem([]), 'non-objects rejected');
 

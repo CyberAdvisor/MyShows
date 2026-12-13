@@ -98,14 +98,14 @@ const shows = {
     episodes: [{ id: 9001, season: 1, number: 1, name: 'Pilot', airdate: '2020-01-01', runtime: 30, summary: '<p>Pilot.</p>' }]
   },
   777: {
-    info: { id: 777, name: 'Severance', status: 'Running', premiered: '2022-02-18', webChannel: { name: 'Apple TV+' } },
+    info: { id: 777, name: 'Severance', status: 'Running', premiered: '2022-02-18', webChannel: { name: 'Apple TV+' }, summary: '<p><b>Severance</b> follows Mark, an office worker.</p>' },
     episodes: [
       { id: 7001, season: 2, number: 1, name: 'Hello', airdate: '2026-01-01', runtime: 50, summary: '<p>S2 opener.</p>' },
       { id: 7002, season: 2, number: 2, name: 'Goodbye', airdate: '2026-09-01', runtime: 50, summary: '<p>Next.</p>' }
     ]
   },
   888: {
-    info: { id: 888, name: 'Fleabag', status: 'Ended', premiered: '2016-07-21', webChannel: { name: 'Prime Video' } },
+    info: { id: 888, name: 'Fleabag', status: 'Ended', premiered: '2016-07-21', webChannel: { name: 'Prime Video' }, summary: null },
     episodes: [{ id: 8001, season: 1, number: 1, name: 'Ep 1', airdate: '2016-07-21', runtime: 25, summary: '<p>Ep 1.</p>' }]
   }
 };
@@ -784,7 +784,7 @@ async function testVersionLine() {
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown without sync (VER-1)');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #version-link'), 'at the left of the bottom bar, as in My Books');
   assert.strictEqual(text(env, '#sync-off'), '⟳ Sync off', 'sync status says Sync off');
-  assert.match(env.window.APP_VERSION, /^3\.2\.0$/, 'My Shows 3.2.0');
+  assert.match(env.window.APP_VERSION, /^3\.3\.0$/, 'My Shows 3.3.0');
   env = await start({ library: [] });
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown with sync on');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #sync-indicator'), 'sync status under the version');
@@ -944,6 +944,108 @@ async function testSuspendReactivateAndDelete() {
   assert.deepStrictEqual(storedLibrary(env), [], 'removed from this device');
   assert.deepStrictEqual(env.gh.content(env.gistId).library, [], 'and from the gist');
   console.log('testSuspendReactivateAndDelete passed.');
+}
+
+// DET-8: Waiting, Suspended and Done shows show the show's own description;
+// Watching shows don't. It is kept in the saved show data.
+async function testShowDescription() {
+  const env = await start({ library: [
+    { showId: 777, platform: 'Apple TV+', watchedEpisodeId: 7001 }, // Waiting, next episode announced
+    { showId: 888, platform: 'Prime', watchedEpisodeId: 8001 },     // Done; TVmaze has no description
+    { showId: 501, platform: 'Hulu', watchedEpisodeId: 1001 }       // Watching
+  ] });
+  clickSegment(env, 'waiting');
+  click(env, 'row-777');
+  await wait(5);
+  assert.strictEqual(text(env, '#show-about'), 'Severance follows Mark, an office worker.', 'description shown as plain text');
+  assert.ok(text(env, '#app').includes('Next.'), 'the next episode synopsis is still shown');
+  assert.strictEqual(JSON.parse(savedShowData(env)[SHOW_DATA_PREFIX + 777]).show.summary, '<p><b>Severance</b> follows Mark, an office worker.</p>', 'kept in the saved show data');
+  goHome(env);
+  clickSegment(env, 'done');
+  click(env, 'row-888');
+  await wait(5);
+  assert.strictEqual(text(env, '#show-about'), 'No description available.');
+  goHome(env);
+  clickSegment(env, 'watching');
+  click(env, 'row-501');
+  await wait(5);
+  assert.strictEqual(env.doc.getElementById('show-about'), null, 'not shown for a show in Watching');
+  console.log('testShowDescription passed.');
+}
+
+// DET-9: a suspended show has Notes: Edit, then Save or Cancel. What was
+// typed is kept however the screen is left; it syncs, and is kept on reactivate.
+async function testSuspendedShowNotes() {
+  const env = await start({ library: [{ showId: 501, platform: 'Hulu', watchedEpisodeId: 1001 }] });
+  click(env, 'row-501');
+  await wait(5);
+  assert.strictEqual(env.doc.getElementById('notes-edit-btn'), null, 'no Notes on a show that is not suspended');
+  click(env, 'end-series-link');
+  await wait(5);
+  clickSegment(env, 'waiting');
+  click(env, 'row-501');
+  await wait(5);
+  assert.strictEqual(text(env, '#notes-text'), 'No notes yet.');
+
+  // Edit, Save: trimmed, saved, synced.
+  click(env, 'notes-edit-btn');
+  const box = env.doc.getElementById('notes-input');
+  assert.ok(box, 'Edit opens the box');
+  assert.strictEqual(env.doc.activeElement, box, 'with the keyboard focus');
+  assert.strictEqual(box.getAttribute('maxlength'), '500');
+  type(env, 'notes-input', ' Too <b>grim</b> ');
+  assert.strictEqual(text(env, '#notes-count'), '17 of 500 characters');
+  // A refresh while typing doesn't replace the box (iOS would drop focus).
+  env.window.render();
+  assert.strictEqual(env.doc.getElementById('notes-input'), box, 'box kept while typing');
+  click(env, 'notes-save-btn');
+  await wait(100);
+  assert.strictEqual(storedLibrary(env)[0].notes, 'Too <b>grim</b>', 'saved, trimmed');
+  assert.strictEqual(text(env, '#notes-text'), 'Too <b>grim</b>', 'shown as typed, not as HTML');
+  assert.strictEqual(env.gh.content(env.gistId).library[0].notes, 'Too <b>grim</b>', 'synced to the gist');
+
+  // Cancel drops the change.
+  click(env, 'notes-edit-btn');
+  assert.strictEqual(env.doc.getElementById('notes-input').value, 'Too <b>grim</b>', 'the box starts with the saved notes');
+  type(env, 'notes-input', 'Changed my mind');
+  click(env, 'notes-cancel-btn');
+  assert.strictEqual(storedLibrary(env)[0].notes, 'Too <b>grim</b>', 'Cancel keeps the saved notes');
+
+  // Leaving the screen while editing keeps what was typed.
+  click(env, 'notes-edit-btn');
+  type(env, 'notes-input', 'Try again in summer');
+  goHome(env);
+  assert.strictEqual(storedLibrary(env)[0].notes, 'Try again in summer', 'kept when leaving the screen');
+
+  // Putting the app away while editing keeps it too.
+  click(env, 'row-501');
+  await wait(5);
+  click(env, 'notes-edit-btn');
+  type(env, 'notes-input', 'Put away');
+  env.window.dispatchEvent(new env.window.Event('pagehide'));
+  assert.strictEqual(storedLibrary(env)[0].notes, 'Put away', 'kept when the app is put away');
+  assert.strictEqual(text(env, '#notes-text'), 'Put away', 'and shown as saved');
+
+  // Reactivating keeps the notes (hidden); suspending again shows them.
+  click(env, 'reactivate-link');
+  await wait(5);
+  assert.strictEqual(storedLibrary(env)[0].notes, 'Put away', 'kept on reactivate');
+  assert.strictEqual(env.doc.getElementById('notes-text'), null, 'not shown once reactivated');
+  click(env, 'end-series-link');
+  await wait(5);
+  clickSegment(env, 'waiting');
+  click(env, 'row-501');
+  await wait(5);
+  assert.strictEqual(text(env, '#notes-text'), 'Put away', 'shown again when suspended later');
+
+  // Saving an empty box removes the notes.
+  click(env, 'notes-edit-btn');
+  type(env, 'notes-input', '   ');
+  click(env, 'notes-save-btn');
+  assert.ok(!('notes' in storedLibrary(env)[0]), 'empty notes remove the field');
+  assert.strictEqual(text(env, '#notes-text'), 'No notes yet.');
+  await wait(100);
+  console.log('testSuspendedShowNotes passed.');
 }
 
 // =====================================================================
@@ -2439,6 +2541,8 @@ const ALL_TESTS = [
   testGoneOverridesSavedData,
   testSynopsisNotSaved,
   testFullStorageIsSilent,
+  testShowDescription,
+  testSuspendedShowNotes,
   testEveryGistWriteReadableByV2
 ];
 

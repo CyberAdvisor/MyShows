@@ -539,6 +539,19 @@
   #toast { background: var(--surface); color: var(--text); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); }
   .row.just-added { background: var(--accent-bg); box-shadow: none; }
   input:focus { outline: none; box-shadow: 0 0 0 2px var(--accent); }
+  /* DET-9: Notes on a suspended show */
+  .section-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .section-head button.text { padding: 0; font-size: 16px; text-transform: none; letter-spacing: 0; }
+  .notes-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .notes-text.notes-empty { color: var(--text-muted); }
+  textarea.notes-input {
+    display: block; width: 100%; box-sizing: border-box; resize: vertical; min-height: 96px;
+    border: none; border-radius: 10px; background: var(--surface); color: var(--text);
+    font: inherit; font-size: 16px; line-height: 1.5; padding: 12px 16px;
+  }
+  textarea.notes-input:focus { outline: none; box-shadow: 0 0 0 2px var(--accent); }
+  .notes-actions { margin-top: 10px; }
+  .notes-actions button.save { background: var(--accent); color: var(--on-accent); font-weight: 600; }
   input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); }
 </style>
 <!-- Visit counting: GoatCounter (myshowsfyi.goatcounter.com). count.js is
@@ -586,7 +599,7 @@ var SYNC_DEBOUNCE_MS = 2000;                 // GST-4
 var TVMAZE_API = 'https://api.tvmaze.com';
 var GITHUB_API = 'https://api.github.com';
 var TOKEN_HELP_URL = 'https://github.com/CyberAdvisor/MyShows#creating-your-github-token';
-var APP_VERSION = '3.2.0';                   // VER-1: must match the newest changelog entry
+var APP_VERSION = '3.3.0';                   // VER-1: must match the newest changelog entry
 var CONFIRM_MS = 5000;                       // ADD-5: how long the add confirmation shows
 var TVMAZE_MAX_REQUESTS = 20;                // LOAD-2: once TVmaze has refused a request (429), pace to about 20 requests...
 var TVMAZE_WINDOW_MS = 10000;                // ...per 10 seconds, TVmaze's limit from one IP address
@@ -688,12 +701,15 @@ function isStale(loadedAt, now, maxAgeMs) {
 // device. `episodes` must already be in broadcast order (sortedEpisodes).
 // Every episode keeps only what the list and status need; the image and
 // synopsis are kept for the next episode to watch (`nextEpisodeId`) only.
+// The show keeps its own description (DET-8) when TVmaze sent one or said
+// it has none (null); data saved before 3.3.0 has none until refreshed.
 function trimShowData(show, episodes, nextEpisodeId, loadedAt) {
+  var kept = { id: show.id, name: show.name, status: show.status };
+  if (show.image && show.image.medium) kept.image = { medium: show.image.medium };
+  if (show.summary !== undefined) kept.summary = show.summary;
   return {
-    show: show.image && show.image.medium
-      ? { id: show.id, name: show.name, status: show.status, image: { medium: show.image.medium } }
-      : { id: show.id, name: show.name, status: show.status },
-    episodes: episodes.map(function (e) {
+    show: kept,
+    episodes:episodes.map(function (e) {
       var kept = { id: e.id, name: e.name, season: e.season, number: e.number, airdate: e.airdate, runtime: e.runtime };
       // Copied only when known: a missing synopsis (undefined, DET-7) must
       // not become "TVmaze has none" (null).
@@ -996,11 +1012,19 @@ function isValidLibraryItem(item) {
   if (item.pendingCaughtUp !== undefined && typeof item.pendingCaughtUp !== 'boolean') return false;
   if (item.name !== undefined && typeof item.name !== 'string') return false;
   if (item.watchedCode !== undefined && typeof item.watchedCode !== 'string') return false;
+  if (item.notes !== undefined && typeof item.notes !== 'string') return false; // DET-9
   if (item.pendingSeasonNumber !== undefined && item.pendingSeasonNumber !== null) {
     var p = item.pendingSeasonNumber;
     if (!isPlainObject(p) || typeof p.season !== 'number' || typeof p.number !== 'number') return false;
   }
   return true;
+}
+
+// DET-9: a show's notes, as saved: trimmed and at most NOTES_MAX_LENGTH
+// characters. '' means no notes (the field is then removed from the item).
+var NOTES_MAX_LENGTH = 500;
+function cleanNotes(text) {
+  return String(text == null ? '' : text).trim().slice(0, NOTES_MAX_LENGTH);
 }
 
 // A whole library: an array of valid items with no duplicate showIds.
@@ -1775,6 +1799,7 @@ var state = {
   justAddedShowId: null, // ADD-5: row highlighted after adding
   addFlow: null,
   detailShowId: null,
+  noteEdit: null,   // DET-9: { showId, text } while a show's notes are being edited
   notices: [],      // MSG-1: messages above the list, each dismissed by the user
   saveFailed: false, // MSG-1: the last save on this device failed
   updateVersion: '', // a newer version published on the site (see checkForUpdate)
@@ -1786,6 +1811,11 @@ var state = {
 var root = document.getElementById('app');
 
 function render() {
+  // DET-9: what was typed in Notes is kept however the screen is left;
+  // only Cancel drops it. While typing, the box is never rebuilt (iOS
+  // drops keyboard focus when it is replaced).
+  if (state.noteEdit && (state.view !== 'detail' || state.detailShowId !== state.noteEdit.showId)) commitNoteEdit();
+  if (state.noteEdit && state.view === 'detail' && document.activeElement && document.activeElement.id === 'notes-input') return;
   renderToolbar();
   if (state.view === 'loading') return renderLoading();
   if (state.view === 'add') return renderAdd();
@@ -2420,6 +2450,17 @@ function renderDetail() {
     html += '</table>';
   }
 
+  // DET-9: notes, on a suspended show only. They are kept if it is
+  // reactivated, and shown again if it is suspended later.
+  if (status.archived) html += notesSectionHtml(item);
+
+  // DET-8: the show's own description, for Waiting, Suspended and Done.
+  // Left out until data that has it arrives (saved before 3.3.0).
+  if (segmentForStatus(status) !== 'watching' && c.show.summary !== undefined) {
+    html += '<p class="section-label">About the show</p>';
+    html += '<p class="synopsis" id="show-about">' + escapeHtml(stripHtml(c.show.summary) || 'No description available.') + '</p>';
+  }
+
   // DET-6: move your place back or forward one episode (not while suspended).
   if (!status.archived && c.episodes.length) {
     var canBack = stepWatchedEpisode(c.episodes, item.watchedEpisodeId, -1) !== undefined;
@@ -2451,6 +2492,59 @@ function renderDetail() {
   if (endLink) endLink.onclick = function (ev) { ev.preventDefault(); endSeries(item.showId); };
   var reactivateLink = document.getElementById('reactivate-link');
   if (reactivateLink) reactivateLink.onclick = function (ev) { ev.preventDefault(); reactivateShow(item.showId); };
+  bindNotes(item);
+}
+
+// DET-9: the Notes section of a suspended show: the saved text with an
+// Edit button, or (while editing) a box with a character count, Cancel
+// and Save.
+function notesSectionHtml(item) {
+  if (state.noteEdit && state.noteEdit.showId === item.showId) {
+    var text = state.noteEdit.text;
+    return '<p class="section-label">Notes</p>' +
+      '<textarea class="notes-input" id="notes-input" rows="4" maxlength="' + NOTES_MAX_LENGTH + '" aria-label="Notes">' + escapeHtml(text) + '</textarea>' +
+      '<p class="hint" id="notes-count">' + notesCountText(text) + '</p>' +
+      '<div class="step-row notes-actions"><button id="notes-cancel-btn">Cancel</button><button class="save" id="notes-save-btn">Save</button></div>';
+  }
+  return '<div class="section-label section-head"><span>Notes</span><button class="text" id="notes-edit-btn" aria-label="Edit notes">Edit</button></div>' +
+    '<p class="synopsis notes-text' + (item.notes ? '' : ' notes-empty') + '" id="notes-text">' + escapeHtml(item.notes || 'No notes yet.') + '</p>';
+}
+
+function notesCountText(text) {
+  return text.length + ' of ' + NOTES_MAX_LENGTH + ' characters';
+}
+
+function bindNotes(item) {
+  var edit = document.getElementById('notes-edit-btn');
+  if (edit) edit.onclick = function () {
+    state.noteEdit = { showId: item.showId, text: item.notes || '' };
+    render();
+    var box = document.getElementById('notes-input');
+    if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+  };
+  var input = document.getElementById('notes-input');
+  if (!input) return;
+  input.oninput = function () {
+    if (!state.noteEdit) return;
+    state.noteEdit.text = input.value;
+    document.getElementById('notes-count').textContent = notesCountText(input.value);
+  };
+  document.getElementById('notes-cancel-btn').onclick = function () { state.noteEdit = null; render(); };
+  document.getElementById('notes-save-btn').onclick = function () { commitNoteEdit(); render(); };
+}
+
+// DET-9: saves the notes being edited (if they changed) and ends editing.
+// Empty notes remove the field. A failed save is reported like any other.
+function commitNoteEdit() {
+  var edit = state.noteEdit;
+  state.noteEdit = null;
+  if (!edit) return;
+  var item = findItem(edit.showId);
+  if (!item) return;
+  var notes = cleanNotes(edit.text);
+  if (notes === (item.notes || '')) return;
+  if (notes) item.notes = notes; else delete item.notes;
+  saveLibrary(state.library);
 }
 
 // --- Add Show (ADD: V1 form, auto placement) --------------------------------
@@ -3065,6 +3159,7 @@ function endSeries(showId) {
 }
 
 function reactivateShow(showId) {
+  commitNoteEdit(); // DET-9: keep notes being typed
   var item = findItem(showId);
   if (!item) return;
   item.archived = false;
@@ -3266,6 +3361,7 @@ function rerenderAfterSync() {
 // OD-11: mark when a text field has focus; CSS hides the tool bar on
 // touch screens, where that means the on-screen keyboard is open.
 function isTextField(el) {
+  if (el && el.tagName === 'TEXTAREA') return true;
   return el && el.tagName === 'INPUT' && ['text', 'number', 'password', 'search'].indexOf(el.type) !== -1;
 }
 document.addEventListener('focusin', function (e) { if (isTextField(e.target)) document.body.classList.add('typing'); });
@@ -3276,11 +3372,20 @@ document.addEventListener('focusout', function (e) { if (isTextField(e.target)) 
 // LOAD-11: shows that couldn't load are also tried again on return, and
 // LOAD-14: statuses are brought up to today and old data is refetched.
 document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState !== 'visible') return;
+  if (document.visibilityState !== 'visible') return saveNotesOnLeave();
   refreshOnReturn();
   checkForUpdate();
   if (isConnected() && !automaticSyncBlocked()) syncNow();
 });
+
+// DET-9: notes being typed are saved when the app is put away or closed,
+// so they're never lost; the show then shows the saved notes.
+function saveNotesOnLeave() {
+  if (!state.noteEdit) return;
+  commitNoteEdit();
+  if (state.view === 'detail') render();
+}
+window.addEventListener('pagehide', saveNotesOnLeave);
 
 // A copy left open keeps running the version it loaded. On return to the
 // app, read the published version (version.json, next to this page); if

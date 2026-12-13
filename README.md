@@ -44,7 +44,8 @@ The screenshots are taken with `npm run screenshots -- <base URL>` (Playwright, 
 - **Search your list** across all three groups
 - **Includes specials** (Christmas specials, series finales tagged as specials, etc.) in their correct place in the timeline, based on air date
 - **One tap to mark watched**; **Previous / Next episode** to undo a mistake or skip one
-- **Suspend a series without deleting it**, and reactivate it later exactly where you left off
+- **Suspend a series without deleting it**, with notes on why, and reactivate it later exactly where you left off
+- **About the show**: TVmaze's description of each show you're waiting on, have suspended or have finished
 - **See which show didn't load**: if TVmaze can't supply a show, it's listed by name so you can retry it, or delete it if TVmaze no longer has it
 - **Optional sync** through a secret gist in your own GitHub account
 
