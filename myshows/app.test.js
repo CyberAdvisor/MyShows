@@ -784,7 +784,7 @@ async function testVersionLine() {
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown without sync (VER-1)');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #version-link'), 'at the left of the bottom bar, as in My Books');
   assert.strictEqual(text(env, '#sync-off'), '⟳ Sync off', 'sync status says Sync off');
-  assert.match(env.window.APP_VERSION, /^3\.4\.0$/, 'My Shows 3.4.0');
+  assert.match(env.window.APP_VERSION, /^3\.4\.1$/, 'My Shows 3.4.1');
   env = await start({ library: [] });
   assert.strictEqual(text(env, '#version-link'), 'v' + env.window.APP_VERSION, 'version shown with sync on');
   assert.ok(env.doc.querySelector('#toolbar .bar-status #sync-indicator'), 'sync status under the version');
@@ -2394,6 +2394,33 @@ async function testListDrawnFromSavedData() {
   console.log('testListDrawnFromSavedData passed.');
 }
 
+async function testPostersDoNotFlicker() {
+  // The background refresh at startup redraws the list once per show: a
+  // redraw that changes nothing leaves the rows alone, and a real change
+  // keeps the poster images already showing (new ones blank for a moment).
+  const library = () => { const l = mixedLibrary(); l[0].watchedEpisodeId = 1001; return l; }; // two left: stays in Watching
+  const first = await start({ library: library() });
+  await wait(40);
+  const held = heldTvmaze();
+  const env = await start({ library: library(), storage: savedShowData(first), tvmaze: held.handler });
+  const poster = env.doc.querySelector('#row-501 img.poster');
+  const row = env.doc.getElementById('row-501');
+  assert.ok(poster, 'poster drawn from saved data');
+  held.release();
+  await wait(40);
+  assert.strictEqual(env.doc.getElementById('row-501'), row, 'an unchanged refresh leaves the row in place');
+  const before = text(env, '#row-501 .row-sub');
+  click(env, 'mark-501');
+  await wait(5);
+  const after = env.doc.getElementById('row-501');
+  assert.ok(after && after !== row && text(env, '#row-501 .row-sub') !== before, 'a real change redraws the row');
+  assert.strictEqual(env.doc.querySelector('#row-501 img.poster'), poster, 'and keeps the poster already showing');
+  click(env, 'row-501');
+  await wait(5);
+  assert.strictEqual(env.doc.getElementById('row-501'), null, 'rewired rows still open the show');
+  console.log('testPostersDoNotFlicker passed.');
+}
+
 async function testSavedDataSkippedAndRemoved() {
   const first = await start({ library: mixedLibrary() });
   await wait(40);
@@ -2619,6 +2646,7 @@ const ALL_TESTS = [
   testMessagesStackAndDismiss,
   testSearchErrorsInPlainWords,
   testListDrawnFromSavedData,
+  testPostersDoNotFlicker,
   testSavedDataSkippedAndRemoved,
   testFailedRefreshKeepsSavedData,
   testGoneOverridesSavedData,

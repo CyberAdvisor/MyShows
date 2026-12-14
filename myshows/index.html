@@ -600,7 +600,7 @@ var SYNC_DEBOUNCE_MS = 2000;                 // GST-4
 var TVMAZE_API = 'https://api.tvmaze.com';
 var GITHUB_API = 'https://api.github.com';
 var TOKEN_HELP_URL = 'https://github.com/CyberAdvisor/MyShows#creating-your-github-token';
-var APP_VERSION = '3.4.0';                   // VER-1: must match the newest changelog entry
+var APP_VERSION = '3.4.1';                   // VER-1: must match the newest changelog entry
 var CONFIRM_MS = 5000;                       // ADD-5: how long the add confirmation shows
 var TVMAZE_MAX_REQUESTS = 20;                // LOAD-2: once TVmaze has refused a request (429), pace to about 20 requests...
 var TVMAZE_WINDOW_MS = 10000;                // ...per 10 seconds, TVmaze's limit from one IP address
@@ -2174,7 +2174,14 @@ function renderList() {
   // The search input sits outside #list-body so typing never replaces it.
   html += '<div class="search-box"><input type="search" id="list-search" placeholder="Search my shows" value="' + escapeHtml(state.listQuery) + '" /></div>';
   html += '<div id="list-body"></div>';
+  // A list already on screen keeps its body, so its posters don't flicker
+  // (setListBodyHtml).
+  var shownBody = document.getElementById('list-body');
   root.innerHTML = html + ABOUT_LINK_HTML;
+  if (shownBody) {
+    var newBody = document.getElementById('list-body');
+    newBody.parentNode.replaceChild(shownBody, newBody);
+  }
   bindChrome();
 
   document.getElementById('list-search').oninput = function (e) {
@@ -2268,7 +2275,7 @@ function updateListBody() {
         return e.failure ? renderFailedRow(e, 'Couldn’t load') : renderRow(e, groupTagLabel(e.status));
       }).join('') + '</div>';
     }
-    body.innerHTML = html;
+    setListBodyHtml(body, html);
     bindListBody(results);
     return;
   }
@@ -2307,11 +2314,32 @@ function updateListBody() {
   }
   if (shown.length === 0 && !loadingCount) html += '<div class="empty">' + EMPTY_TEXT[state.segment] + '</div>';
 
-  body.innerHTML = html;
+  setListBodyHtml(body, html);
   body.querySelectorAll('.segments button').forEach(function (b) {
     b.onclick = function () { state.segment = b.getAttribute('data-segment'); updateListBody(); };
   });
   bindListBody(failedEntries.concat(shown));
+}
+
+// Redraws the list body without making posters flicker. Every
+// show refreshed from TVmaze in the background redraws the list, so a
+// redraw that changes nothing is skipped, and posters already showing are
+// moved into the new rows rather than loaded again (new image elements
+// blank for a moment, even from the browser's cache). Handlers are wired
+// again by the caller either way.
+function setListBodyHtml(body, html) {
+  if (body._shownHtml === html) return;
+  var oldPosters = {};
+  body.querySelectorAll('img.poster').forEach(function (img) {
+    var src = img.getAttribute('src');
+    (oldPosters[src] = oldPosters[src] || []).push(img);
+  });
+  body.innerHTML = html;
+  body._shownHtml = html;
+  body.querySelectorAll('img.poster').forEach(function (img) {
+    var kept = oldPosters[img.getAttribute('src')];
+    if (kept && kept.length) img.parentNode.replaceChild(kept.shift(), img);
+  });
 }
 
 // Wires the rows and the banner's Retry button in the list body.
